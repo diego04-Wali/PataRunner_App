@@ -334,3 +334,32 @@
 @media (prefers-reduced-motion: reduce) {
   #postular-runner .runner-fila, .runner-exito-check { animation: none; }
 }
+
+/* ===== ONBOARDING RUNNER: checkbox y botones ===== */
+#runner-terms-checkbox { accent-color: #059669; }
+
+/* Bloqueado: gris claro. Se nota que falta marcar la casilla */
+#activate-runner-btn:disabled {
+  background-image: none;
+  background-color: #e2e8f0;
+  color: #94a3b8;
+  box-shadow: none;
+  opacity: 1 !important;
+  cursor: not-allowed;
+}
+
+/* Al desbloquearse: pequeño "pop" y brillo al pasar el mouse */
+@keyframes runner-listo {
+  0%   { transform: scale(0.96); }
+  60%  { transform: scale(1.04); }
+  100% { transform: scale(1); }
+}
+#activate-runner-btn:not(:disabled) {
+  animation: runner-listo 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+#activate-runner-btn:not(:disabled):hover {
+  box-shadow: 0 10px 24px -6px rgba(16, 185, 129, 0.55);
+}
+@media (prefers-reduced-motion: reduce) {
+  #activate-runner-btn:not(:disabled) { animation: none; }
+}

@@ -176,33 +176,33 @@
   </div>
 
   <!-- Cabecera esmeralda -->
-  <div class="relative shrink-0 bg-gradient-to-b from-emerald-600 via-emerald-500 to-teal-500 text-white px-6 pt-12 pb-7 rounded-b-[28px] overflow-hidden">
-    <div class="absolute -right-6 -top-6 w-32 h-32 rounded-full bg-white/10"></div>
-    <div class="absolute right-12 top-24 w-14 h-14 rounded-full bg-white/10"></div>
-    <div class="relative flex items-start justify-between gap-3">
-      <div>
-        <p class="text-[10.5px] font-bold uppercase tracking-widest text-emerald-100">Nuevo rol</p>
-        <h2 class="font-display text-[26px] leading-tight font-extrabold mt-1">Activar modo runner</h2>
-        <p class="text-[12.5px] text-emerald-50 mt-2 leading-snug">Atiende solicitudes de otros estudiantes y decide cuáles quieres hacer.</p>
-      </div>
-      <div class="runner-cta-bici shrink-0 w-14 h-14 rounded-2xl bg-white/20 border border-white/30 flex items-center justify-center backdrop-blur-sm">
-        <i data-lucide="bike" class="w-7 h-7"></i>
-      </div>
+<div class="relative shrink-0 bg-gradient-to-b from-emerald-600 via-emerald-500 to-teal-500 text-white px-6 pt-9 pb-5 rounded-b-[28px] overflow-hidden">
+  <div class="absolute -right-6 -top-6 w-32 h-32 rounded-full bg-white/10"></div>
+  <div class="absolute right-12 top-16 w-12 h-12 rounded-full bg-white/10"></div>
+  <div class="relative flex items-center justify-between gap-3">
+    <div class="min-w-0">
+      <p class="text-[10px] font-bold uppercase tracking-widest text-emerald-100">Nuevo rol</p>
+      <h2 class="font-display text-[22px] leading-tight font-extrabold mt-0.5">Activar modo runner</h2>
+      <p class="text-[12px] text-emerald-50 mt-1.5 leading-snug">Atiende solicitudes de otros estudiantes y decide cuáles quieres hacer.</p>
+    </div>
+    <div class="runner-cta-bici shrink-0 w-12 h-12 rounded-2xl bg-white/20 border border-white/30 flex items-center justify-center backdrop-blur-sm">
+      <i data-lucide="bike" class="w-6 h-6"></i>
     </div>
   </div>
+</div>
 
   <!-- Beneficios -->
-  <div class="px-6 mt-4 flex flex-wrap gap-2">
-    <span class="runner-fila inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
-      <i data-lucide="wallet" class="w-3.5 h-3.5"></i> Gana dinero extra
-    </span>
-    <span class="runner-fila inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-      <i data-lucide="compass" class="w-3.5 h-3.5"></i> Tú decides
-    </span>
-    <span class="runner-fila inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-      <i data-lucide="clock" class="w-3.5 h-3.5"></i> Entre clases
-    </span>
-  </div>
+<div class="px-6 mt-3 flex gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap">
+  <span class="runner-fila shrink-0 inline-flex items-center gap-1 text-[10.5px] font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
+    <i data-lucide="wallet" class="w-3 h-3"></i> Gana extra
+  </span>
+  <span class="runner-fila shrink-0 inline-flex items-center gap-1 text-[10.5px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+    <i data-lucide="compass" class="w-3 h-3"></i> Tú decides
+  </span>
+  <span class="runner-fila shrink-0 inline-flex items-center gap-1 text-[10.5px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+    <i data-lucide="clock" class="w-3 h-3"></i> Entre clases
+  </span>
+</div>
 
   <!-- Qué podrás revisar -->
   <div class="px-6 mt-5">
@@ -232,22 +232,29 @@
   </div>
 
   <!-- Mensaje tranquilizador -->
-  <div class="runner-fila mx-6 mt-4 rounded-2xl bg-emerald-50 border border-emerald-100 p-3.5 flex items-start gap-3">
-    <i data-lucide="shield-check" class="w-5 h-5 text-emerald-600 shrink-0 mt-0.5"></i>
-    <p class="text-[12.5px] text-emerald-900 leading-snug"><span class="font-bold">No estás obligado a aceptar todas.</span> Solo acepta pedidos cuyo recorrido, tiempo y tarifa consideres adecuados.</p>
-  </div>
+<div class="runner-fila mx-6 mt-3 rounded-2xl bg-emerald-50 border border-emerald-100 px-3.5 py-3 flex items-center gap-3">
+  <i data-lucide="shield-check" class="w-5 h-5 text-emerald-600 shrink-0"></i>
+  <p class="text-[12px] text-emerald-900 leading-snug"><span class="font-bold">No estás obligado a aceptar todas.</span> Elige solo los pedidos que te convengan por recorrido, tiempo y tarifa.</p>
+</div>
 
   <!-- Barra inferior (siempre visible) -->
-  <div class="mt-auto sticky bottom-0 bg-white/95 backdrop-blur px-6 pt-3 pb-6 flex flex-col gap-3">
-    <label id="runner-terms-card" class="flex items-start gap-3 cursor-pointer bg-slate-50 p-3.5 rounded-xl border border-slate-200 transition-all">
-      <input type="checkbox" id="runner-terms-checkbox" class="mt-0.5 rounded text-emerald-600 border-slate-300 focus:ring-emerald-500 w-5 h-5 cursor-pointer">
-      <span class="text-[13px] font-medium text-slate-700 leading-snug">He leído y acepto las responsabilidades del rol de runner.</span>
-    </label>
-    <div class="flex items-center gap-3 w-full">
-      <button onclick="document.getElementById('postular-runner').classList.add('hidden'); document.getElementById('postular-runner').style.display = 'none';" class="flex-1 py-3.5 rounded-xl border border-slate-200 text-slate-600 font-semibold text-sm hover:bg-slate-50 transition-colors">Cancelar</button>
-      <button id="activate-runner-btn" disabled class="btn-runner-cta relative flex-1 py-3.5 rounded-xl bg-emerald-600 text-white font-semibold text-sm opacity-50 cursor-not-allowed transition-all">Activar modo runner</button>
-    </div>
+<div class="mt-auto sticky bottom-0 bg-white border-t border-slate-100 px-6 pt-3 pb-5 flex flex-col gap-3">
+  <label id="runner-terms-card" class="flex items-center gap-3 cursor-pointer bg-slate-50 px-3.5 py-3 rounded-2xl border border-slate-200 transition-all">
+    <input type="checkbox" id="runner-terms-checkbox" class="w-5 h-5 shrink-0 cursor-pointer">
+    <span class="text-[12.5px] font-medium text-slate-700 leading-snug">He leído y acepto las responsabilidades del rol de runner.</span>
+  </label>
+
+  <div class="grid grid-cols-[1fr_1.6fr] gap-2.5 w-full">
+    <button onclick="document.getElementById('postular-runner').classList.add('hidden'); document.getElementById('postular-runner').style.display = 'none';"
+      class="py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-semibold text-[13.5px] active:scale-95 transition-all">
+      Cancelar
+    </button>
+    <button id="activate-runner-btn" disabled
+      class="btn-runner-cta relative py-3.5 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-500 text-white font-display font-bold text-[14px] shadow-lg shadow-emerald-500/30 opacity-50 cursor-not-allowed transition-all active:scale-[0.97]">
+      Activar modo runner
+    </button>
   </div>
+</div>
 </div>
 
       <!-- ===== CONTENIDO SCROLLABLE PRINCIPAL ===== -->
