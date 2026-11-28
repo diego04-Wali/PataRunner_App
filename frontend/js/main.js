@@ -3047,85 +3047,99 @@ function cambiarVistaRunner(vista) {
 }
 window.cambiarVistaRunner = cambiarVistaRunner;
 
+// ===== DIRECTORIO DE TIENDAS (estilo cartel de campus) =====
+window.torreDirectorioActiva = 'A';
+
+// Color y código del bloque izquierdo según el piso
+function infoPisoDirectorio(ubicacion) {
+    const u = (ubicacion || '').toLowerCase();
+    if (u.includes('sótano') || u.includes('sotano')) {
+        const n = (u.match(/\d+/) || ['1'])[0];
+        return { code: 'S' + n, color: '#1e3a5f' };      // azul marino
+    }
+    if (u.includes('azotea')) return { code: 'AZ', color: '#b4532a' };    // terracota
+    if (u.includes('patio'))  return { code: 'PATIO', color: '#5f7a52' }; // oliva
+    const p = u.match(/piso\s*(\d+)/);
+    if (p) return { code: 'P' + p[1], color: '#c8962e' };                 // mostaza
+    return { code: '—', color: '#475569' };                               // por defecto
+}
+
+function dibujarDirectorio() {
+    const contenedor = document.getElementById('runner-tiendas');
+    const tiendas = window._tiendasDirectorio || [];
+    const torre = window.torreDirectorioActiva;
+
+    const esTorreB = (t) => t.nombre.includes('(Torre B)');
+    const lista = tiendas.filter(t => torre === 'B' ? esTorreB(t) : !esTorreB(t));
+
+    const clasePestana = (t) => t === torre
+        ? 'bg-emerald-600 text-white shadow-sm'
+        : 'text-slate-600 hover:bg-white/70';
+
+    const placas = lista.map((tienda, i) => {
+        const nombre = tienda.nombre.replace(/\s*\(Torre B\)/, '');
+        const ubicacion = (tienda.ubicacion || 'Ubicación no especificada')
+            .replace(/\s*[-–•]\s*Torre\s*[AB]\s*$/i, '');
+        const piso = infoPisoDirectorio(tienda.ubicacion);
+        const redondeo = (i === 0 ? 'rounded-t-2xl ' : '') + (i === lista.length - 1 ? 'rounded-b-2xl' : '');
+        const stock = torre === 'B'
+            ? `<span class="text-[9px] font-semibold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded uppercase tracking-wide border border-amber-100 shrink-0">Stock limitado</span>`
+            : '';
+
+        return `
+            <div class="flex items-stretch overflow-hidden ${redondeo} border border-slate-100 shadow-[0_2px_0_rgba(15,23,42,0.08)] mb-0.5">
+                <div class="w-[62px] shrink-0 flex items-center justify-center text-white font-display font-bold text-[12px] tracking-wide" style="background:${piso.color}">
+                    ${piso.code}
+                </div>
+                <div class="flex-1 min-w-0 bg-white px-3 py-3 flex items-center gap-3">
+                    <span class="text-xl shrink-0">🏪</span>
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <h3 class="text-[13.5px] font-bold text-slate-800">${nombre}</h3>
+                            ${stock}
+                        </div>
+                        <p class="text-[11.5px] font-medium text-slate-500 mt-0.5">📍 ${ubicacion}</p>
+                    </div>
+                </div>
+            </div>`;
+    }).join('');
+
+    contenedor.innerHTML = `
+        <div class="bg-slate-200/70 p-1 rounded-full grid grid-cols-2 gap-1">
+            <button type="button" onclick="cambiarTorreDirectorio('A')" class="py-2 rounded-full text-xs font-bold transition-all ${clasePestana('A')}">Torre A</button>
+            <button type="button" onclick="cambiarTorreDirectorio('B')" class="py-2 rounded-full text-xs font-bold transition-all ${clasePestana('B')}">Torre B</button>
+        </div>
+        <div class="pl-1 pt-1">
+            <h2 class="text-[14px] font-bold text-slate-800">Tiendas Torre ${torre}</h2>
+            <p class="text-[11px] text-slate-400">${lista.length} ${lista.length === 1 ? 'tienda' : 'tiendas'}</p>
+        </div>
+        <div>${placas || '<p class="text-[12.5px] text-slate-400 text-center py-8">No hay tiendas en esta torre.</p>'}</div>
+    `;
+}
+
+window.cambiarTorreDirectorio = function (torre) {
+    window.torreDirectorioActiva = torre;
+    dibujarDirectorio();
+};
+
 async function cargarDirectorioTiendas() {
     const contenedor = document.getElementById('runner-tiendas');
-    
-    // Solo cargamos si el contenedor está vacío para no hacer peticiones innecesarias
-    if (contenedor.innerHTML.trim() !== '') return; 
-    
+
+    // Si ya se cargaron, no se vuelve a pedir al servidor
+    if (window._tiendasDirectorio) return;
+
     try {
-      const respuesta = await fetch('/api/tiendas', { headers: { 'ngrok-skip-browser-warning': 'true' } });
+        const respuesta = await fetch('/api/tiendas', { headers: { 'ngrok-skip-browser-warning': 'true' } });
         const tiendas = await respuesta.json();
-        
-        contenedor.innerHTML = ''; 
-        
+
         if (tiendas.length === 0) {
             contenedor.innerHTML = '<p class="text-[12.5px] text-slate-400 text-center py-8">No hay tiendas registradas.</p>';
             return;
         }
 
-        // 1. Separamos las tiendas dependiendo de si tienen "(Torre B)" en el nombre
-        const tiendasTorreA = tiendas.filter(t => !t.nombre.includes('(Torre B)'));
-        const tiendasTorreB = tiendas.filter(t => t.nombre.includes('(Torre B)'));
+        window._tiendasDirectorio = tiendas;
+        dibujarDirectorio();
 
-        let htmlFinal = '';
-
-        // --- DIBUJAR SECCIÓN TORRE A ---
-        if (tiendasTorreA.length > 0) {
-            htmlFinal += `
-                <div class="mb-3 pl-1">
-                    <h2 class="text-[14px] font-bold text-slate-800">Tiendas Torre A</h2>
-                </div>
-            `;
-            tiendasTorreA.forEach(tienda => {
-                htmlFinal += `
-                    <div class="bg-white rounded-2xl border border-slate-100 p-4 shadow-sm flex items-center gap-3 mb-3">
-                        <div class="w-11 h-11 rounded-xl bg-blue-50 flex items-center justify-center shrink-0">
-                            <span class="text-xl">🏪</span>
-                        </div>
-                        <div>
-                            <h3 class="text-[13.5px] font-bold text-slate-800 mb-0.5">${tienda.nombre}</h3>
-                            <p class="text-[11.5px] font-medium text-slate-500 flex items-center gap-1">
-                                📍 ${tienda.ubicacion || 'Ubicación no especificada'}
-                            </p>
-                        </div>
-                    </div>
-                `;
-            });
-        }
-
-        // --- DIBUJAR SECCIÓN TORRE B ---
-        if (tiendasTorreB.length > 0) {
-            htmlFinal += `
-                <div class="mt-6 mb-3 pl-1 border-t border-slate-100 pt-5">
-                    <h2 class="text-[14px] font-bold text-slate-800">Tiendas Torre B</h2>
-                </div>
-            `;
-            tiendasTorreB.forEach(tienda => {
-                // Limpiamos el nombre para quitar el "(Torre B)" visualmente
-                const nombreLimpio = tienda.nombre.replace(' (Torre B)', '');
-                htmlFinal += `
-                    <div class="bg-white rounded-2xl border border-slate-100 p-4 shadow-sm flex items-center gap-3 mb-3">
-                        <div class="w-11 h-11 rounded-xl bg-slate-50 flex items-center justify-center shrink-0">
-                            <span class="text-xl grayscale opacity-70">🏪</span>
-                        </div>
-                        <div>
-                            <h3 class="text-[13.5px] font-bold text-slate-800 mb-0.5 flex items-center gap-1.5">
-                                ${nombreLimpio}
-                                <span class="text-[9px] font-semibold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded uppercase tracking-wide border border-amber-100">Stock limitado</span>
-                            </h3>
-                            <p class="text-[11.5px] font-medium text-slate-500 flex items-center gap-1">
-                                📍 ${tienda.ubicacion || 'Ubicación no especificada'}
-                            </p>
-                        </div>
-                    </div>
-                `;
-            });
-        }
-
-        // Inyectamos todo el HTML de golpe en el contenedor
-        contenedor.innerHTML = htmlFinal;
-        
     } catch (error) {
         console.error("Error al cargar tiendas:", error);
         contenedor.innerHTML = '<p class="text-[12.5px] text-red-500 text-center py-8">Error al conectar con el servidor.</p>';
