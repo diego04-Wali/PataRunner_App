@@ -1064,6 +1064,8 @@ function moverBurbujaNav() {
 
     const x = active.offsetLeft + active.offsetWidth / 2 - bubble.offsetWidth / 2;
     bubble.style.transform = `translateX(${x}px)`;
+    bubble.style.backgroundSize = `${group.offsetWidth}px 100%`;
+    bubble.style.backgroundPosition = `${-x}px 0`;
 
     if (!bubble.dataset.ready) {
       void bubble.offsetWidth;          // fuerza el primer posicionamiento sin animar

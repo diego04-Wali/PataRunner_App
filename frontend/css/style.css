@@ -200,28 +200,35 @@
 }
 
 /* ===== BURBUJA DESLIZANTE DE LA BARRA ===== */
-#nav-alumno-group,
+
+#nav-alumno-group {
+  --bubble: 48px;     /* tamaño de la burbuja */
+  --bubble-lift: 18px; /* cuánto sube el ícono activo (ajústalo si no queda centrado) */
+  --bubble-bg: linear-gradient(90deg, #2563EB 0%, #0284C7 50%, #06B6D4 100%);
+}
 #nav-runner-group {
   --bubble: 48px;     /* tamaño de la burbuja */
   --bubble-lift: 18px; /* cuánto sube el ícono activo (ajústalo si no queda centrado) */
+  --bubble-bg: linear-gradient(90deg, #059669 0%, #10b981 50%, #14b8a6 100%);
 }
 
 .nav-bubble {
   position: absolute;
-  top: -20px;          /* sube/baja la burbuja */
+  top: -20px;
   left: 0;
   width: var(--bubble);
   height: var(--bubble);
   border-radius: 9999px;
-  background: #0f172a; /* mismo color que el botón del carrito */
-  box-shadow: 0 0 0 5px #ffffff, 0 6px 14px rgba(15, 23, 42, 0.25); /* aro blanco = efecto muesca */
+  background: var(--bubble-bg);   /* 👈 ya no es #0f172a */
+  box-shadow: 0 0 0 5px #ffffff, 0 6px 14px rgba(15, 23, 42, 0.2);
   pointer-events: none;
   z-index: 0;
   will-change: transform;
 }
-/* La transición se activa después de la primera posición, para que no "vuele" al cargar */
 .nav-bubble[data-ready] {
-  transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition:
+    transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-position 0.45s cubic-bezier(0.34, 1.56, 0.64, 1); /* 👈 nuevo */
 }
 
 /* Los botones quedan por encima de la burbuja */
@@ -239,5 +246,5 @@
 }
 
 /* Punto indicador: solo en la opción activa */
-.nav-btn-item.active .nav-dot { opacity: 1 !important; }
-.nav-btn-item:not(.active) .nav-dot { opacity: 0 !important; }
+.nav-btn-item.active .nav-dot { display: none !important; }
+.nav-btn-item:not(.active) .nav-dot { display: none !important; }
