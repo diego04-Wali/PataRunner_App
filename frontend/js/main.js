@@ -3451,16 +3451,45 @@ function aplicarEstadoRunner() {
         return;
     }
 
-    // CASO C: Si es un alumno normal que aún no se ha postulado
+        // CASO C: Si es un alumno normal que aún no se ha postulado
     if (botonAbrirPostulacion) {
         botonAbrirPostulacion.disabled = false;
         botonAbrirPostulacion.setAttribute('onclick', "document.getElementById('postular-runner').classList.remove('hidden'); document.getElementById('postular-runner').style.display='flex';");
-        botonAbrirPostulacion.innerHTML = '<i data-lucide="zap" class="w-5 h-5"></i> Postularme como Runner';
-        botonAbrirPostulacion.className = 'w-full flex items-center justify-center gap-2 py-3.5 rounded-xl bg-blue-600 text-white font-semibold hover:bg-blue-700 transition-colors shadow-md';
+        botonAbrirPostulacion.className = 'relative w-full overflow-hidden rounded-3xl p-4 text-left text-white bg-gradient-to-br from-slate-900 via-slate-800 to-emerald-900 shadow-[0_12px_28px_-10px_rgba(5,150,105,0.65)] active:scale-[0.98] transition-transform';
+        botonAbrirPostulacion.innerHTML = `
+            <span class="absolute -right-10 -top-10 w-36 h-36 rounded-full bg-emerald-400/25 blur-2xl pointer-events-none"></span>
+            <span class="absolute -left-8 -bottom-12 w-32 h-32 rounded-full bg-cyan-400/15 blur-2xl pointer-events-none"></span>
+            <i data-lucide="bike" class="runner-cta-bici absolute -right-2 bottom-10 w-24 h-24 text-white/[0.07] pointer-events-none"></i>
+
+            <span class="relative flex items-center gap-3">
+                <span class="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-200 to-amber-400 text-slate-900 flex items-center justify-center shrink-0 shadow-lg shadow-amber-500/30">
+                    <i data-lucide="zap" class="w-6 h-6 fill-slate-900"></i>
+                </span>
+                <span class="min-w-0">
+                    <span class="block text-[10px] font-bold tracking-[0.14em] uppercase text-emerald-300">Sé parte del equipo</span>
+                    <span class="block font-display text-[18px] font-bold leading-tight mt-0.5">Conviértete en Runner</span>
+                </span>
+            </span>
+
+            <span class="relative block text-[12px] text-slate-300 leading-snug mt-3">Gana dinero extra entregando pedidos entre tus clases.</span>
+
+            <span class="relative flex flex-wrap gap-1.5 mt-3">
+                <span class="inline-flex items-center gap-1 text-[10.5px] font-semibold bg-white/10 border border-white/10 rounded-full px-2.5 py-1">
+                    <i data-lucide="clock" class="w-3 h-3 text-emerald-300"></i> Entre tus clases
+                </span>
+                <span class="inline-flex items-center gap-1 text-[10.5px] font-semibold bg-white/10 border border-white/10 rounded-full px-2.5 py-1">
+                    <i data-lucide="route" class="w-3 h-3 text-emerald-300"></i> Sin desviarte de tu ruta
+                </span>
+            </span>
+
+            <span class="btn-runner-cta relative flex items-center justify-center gap-2 mt-4 py-3 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-300 text-slate-900 font-display font-bold text-[14px] shadow-lg shadow-emerald-500/30">
+                Postularme como Runner <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </span>
+        `;
     }
     if (tabRunner) {
         tabRunner.disabled = true;
-        tabRunner.className = 'role-btn flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[11px] font-semibold text-slate-400 opacity-50 cursor-not-allowed transition-colors';
+        tabRunner.className = 'py-1.5 px-4 rounded-full text-xs font-bold transition-all text-white/90';
         tabRunner.innerHTML = '<i data-lucide="lock" class="w-3 h-3"></i> Runner';
     }
     if (window.lucide) lucide.createIcons();
@@ -6357,3 +6386,13 @@ window.abrirModalPostulacion = function() {
         modal.style.display = 'flex';
     }
 };
+
+// Barra superior: al bajar, el azul se difumina hacia el contenido
+(function () {
+    const barra = document.getElementById('role-switcher-bar');
+    const scroller = document.querySelector('.flex-1.overflow-y-auto.pb-2');
+    if (!barra || !scroller) return;
+    const actualizar = () => barra.classList.toggle('con-scroll', scroller.scrollTop > 10);
+    scroller.addEventListener('scroll', actualizar, { passive: true });
+    actualizar();
+})();

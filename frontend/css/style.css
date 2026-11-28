@@ -282,3 +282,55 @@
   left: -17.8px;
   background: radial-gradient(circle at 0% 100%, transparent 13.5px, var(--nav-bg) 14px);
 }
+
+/* ===== BOTÓN "CONVIÉRTETE EN RUNNER": brillo y flote ===== */
+@keyframes brillo-boton {
+  0%        { transform: translateX(-120%) skewX(-20deg); }
+  60%, 100% { transform: translateX(300%)  skewX(-20deg); }
+}
+@keyframes flotar-bici {
+  0%, 100% { transform: translateY(0) rotate(-6deg); }
+  50%      { transform: translateY(-5px) rotate(-3deg); }
+}
+.btn-runner-cta { overflow: hidden; }
+.btn-runner-cta::after {
+  content: "";
+  position: absolute;
+  top: 0; bottom: 0; left: 0;
+  width: 35%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.6), transparent);
+  animation: brillo-boton 3.4s ease-in-out infinite;
+  pointer-events: none;
+}
+.runner-cta-bici { animation: flotar-bici 4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .btn-runner-cta::after { display: none; }
+  .runner-cta-bici { animation: none; }
+}
+
+/* ===== SELECTOR ALUMNO / RUNNER: botón Runner bloqueado bien alineado ===== */
+#role-btn-runner:disabled {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+#role-btn-runner:disabled svg { width: 12px; height: 12px; flex-shrink: 0; }
+
+/* ===== BARRA SUPERIOR: el color se difumina al hacer scroll ===== */
+#role-switcher-bar { --fade-color: #2563eb; }
+#role-switcher-bar.bg-emerald-600 { --fade-color: #059669; }
+
+#role-switcher-bar::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; top: 100%;
+  height: 44px;
+  background: linear-gradient(to bottom, var(--fade-color), transparent);
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  pointer-events: none;
+}
+#role-switcher-bar.con-scroll::after { opacity: 1; }
