@@ -221,7 +221,8 @@
   width: var(--bubble);
   height: var(--bubble);
   border-radius: 9999px;
-  background: var(--bubble-bg);  
+  background: var(--bubble-bg);
+  box-shadow: 0 0 0 5px var(--nav-bg, #f8fafc);   /* 👈 el aro: esta línea tiene que existir */
   pointer-events: none;
   z-index: 0;
   will-change: transform;
