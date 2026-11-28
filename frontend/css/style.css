@@ -248,3 +248,26 @@
 /* Punto indicador: solo en la opción activa */
 .nav-btn-item.active .nav-dot { display: none !important; }
 .nav-btn-item:not(.active) .nav-dot { display: none !important; }
+
+/* ===== HOMBROS CURVOS ALREDEDOR DE LA BURBUJA ===== */
+.nav-bubble::before,
+.nav-bubble::after {
+  content: "";
+  position: absolute;
+  top: 20px;              /* a la altura del borde superior de la barra */
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+}
+
+/* hombro derecho */
+.nav-bubble::after {
+  left: 51.8px;
+  background: radial-gradient(circle at 100% 100%, transparent 13.5px, #ffffff 14px);
+}
+
+/* hombro izquierdo */
+.nav-bubble::before {
+  left: -17.8px;
+  background: radial-gradient(circle at 0% 100%, transparent 13.5px, #ffffff 14px);
+}
