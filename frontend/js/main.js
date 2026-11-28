@@ -3047,80 +3047,99 @@ function cambiarVistaRunner(vista) {
 }
 window.cambiarVistaRunner = cambiarVistaRunner;
 
-// ===== DIRECTORIO DE TIENDAS (estilo cartel de campus) =====
-window.torreDirectorioActiva = 'A';
+// ===== DIRECTORIO DE TIENDAS (edificios por torre y piso) =====
 
-// Color y código del bloque izquierdo según el piso
+// Código, nombre, orden y color de cada piso según el texto de "ubicacion"
 function infoPisoDirectorio(ubicacion) {
     const u = (ubicacion || '').toLowerCase();
-    if (u.includes('sótano') || u.includes('sotano')) {
-        const n = (u.match(/\d+/) || ['1'])[0];
-        return { code: 'S' + n, color: '#1e3a5f' };      // azul marino
-    }
-    if (u.includes('azotea')) return { code: 'AZ', color: '#b4532a' };    // terracota
-    if (u.includes('patio'))  return { code: 'PATIO', color: '#5f7a52' }; // oliva
+    const num = (u.match(/\d+/) || ['1'])[0];
+    if (u.includes('sótano') || u.includes('sotano'))
+        return { code: 'S' + num, label: 'Sótano ' + num, nivel: -Number(num), color: '#1e3a5f' };
+    if (u.includes('azotea'))
+        return { code: 'AZ', label: 'Azotea', nivel: 100, color: '#b4532a' };
+    if (u.includes('patio'))
+        return { code: 'PA', label: 'Patio', nivel: 0, color: '#5f7a52' };
     const p = u.match(/piso\s*(\d+)/);
-    if (p) return { code: 'P' + p[1], color: '#c8962e' };                 // mostaza
-    return { code: '—', color: '#475569' };                               // por defecto
+    if (p)
+        return { code: 'P' + p[1], label: 'Piso ' + p[1], nivel: Number(p[1]), color: '#c8962e' };
+    return { code: '•', label: (ubicacion || 'Otra ubicación').replace(/\s*[-–•]\s*Torre\s*[AB]\s*$/i, ''), nivel: -99, color: '#475569' };
 }
 
 function dibujarDirectorio() {
     const contenedor = document.getElementById('runner-tiendas');
     const tiendas = window._tiendasDirectorio || [];
-    const torre = window.torreDirectorioActiva;
+    const esB = (t) => t.nombre.includes('(Torre B)');
 
-    const esTorreB = (t) => t.nombre.includes('(Torre B)');
-    const lista = tiendas.filter(t => torre === 'B' ? esTorreB(t) : !esTorreB(t));
+    const torres = [
+        { letra: 'A', fondo: 'from-emerald-600 to-teal-500', lista: tiendas.filter(t => !esB(t)) },
+        { letra: 'B', fondo: 'from-teal-600 to-cyan-500',    lista: tiendas.filter(esB) }
+    ];
 
-    const clasePestana = (t) => t === torre
-        ? 'bg-emerald-600 text-white shadow-sm'
-        : 'text-slate-600 hover:bg-white/70';
+    const tarjetas = torres.filter(t => t.lista.length > 0).map(torre => {
+        // Agrupar tiendas por piso y ordenar de arriba hacia abajo
+        const grupos = {};
+        torre.lista.forEach(tienda => {
+            const piso = infoPisoDirectorio(tienda.ubicacion);
+            if (!grupos[piso.label]) grupos[piso.label] = { piso, tiendas: [] };
+            grupos[piso.label].tiendas.push(tienda);
+        });
+        const pisos = Object.values(grupos).sort((a, b) => b.piso.nivel - a.piso.nivel);
 
-    const placas = lista.map((tienda, i) => {
-        const nombre = tienda.nombre.replace(/\s*\(Torre B\)/, '');
-        const ubicacion = (tienda.ubicacion || 'Ubicación no especificada')
-            .replace(/\s*[-–•]\s*Torre\s*[AB]\s*$/i, '');
-        const piso = infoPisoDirectorio(tienda.ubicacion);
-        const redondeo = (i === 0 ? 'rounded-t-2xl ' : '') + (i === lista.length - 1 ? 'rounded-b-2xl' : '');
-        const stock = torre === 'B'
-            ? `<span class="text-[9px] font-semibold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded uppercase tracking-wide border border-amber-100 shrink-0">Stock limitado</span>`
-            : '';
+        const filasPisos = pisos.map((g, idx) => {
+            const ultimo = idx === pisos.length - 1;
 
-        return `
-            <div class="flex items-stretch overflow-hidden ${redondeo} border border-slate-100 shadow-[0_2px_0_rgba(15,23,42,0.08)] mb-0.5">
-                <div class="w-[62px] shrink-0 flex items-center justify-center text-white font-display font-bold text-[12px] tracking-wide" style="background:${piso.color}">
-                    ${piso.code}
-                </div>
-                <div class="flex-1 min-w-0 bg-white px-3 py-3 flex items-center gap-3">
-                    <span class="text-xl shrink-0">🏪</span>
-                    <div class="min-w-0 flex-1">
-                        <div class="flex items-center gap-1.5 flex-wrap">
-                            <h3 class="text-[13.5px] font-bold text-slate-800">${nombre}</h3>
+            const filasTiendas = g.tiendas.map(tienda => {
+                const nombre = tienda.nombre.replace(/\s*\(Torre B\)/, '');
+                const stock = esB(tienda)
+                    ? `<span class="inline-block mt-1 text-[9px] font-semibold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded uppercase tracking-wide border border-amber-100">Stock limitado</span>`
+                    : '';
+                return `
+                    <div class="flex items-center gap-3 bg-slate-50 border border-slate-100 rounded-xl px-3 py-2.5 mb-1.5">
+                        <div class="w-9 h-9 rounded-lg bg-white border border-slate-100 shadow-sm flex items-center justify-center shrink-0 text-lg">🏪</div>
+                        <div class="min-w-0 flex-1">
+                            <h3 class="text-[13.5px] font-bold text-slate-800 leading-tight">${nombre}</h3>
                             ${stock}
                         </div>
-                        <p class="text-[11.5px] font-medium text-slate-500 mt-0.5">📍 ${ubicacion}</p>
+                    </div>`;
+            }).join('');
+
+            return `
+                <div class="flex gap-3">
+                    <div class="flex flex-col items-center">
+                        <div class="w-9 h-9 rounded-full flex items-center justify-center text-white font-display font-bold text-[11px] shadow-sm shrink-0" style="background:${g.piso.color}">${g.piso.code}</div>
+                        ${ultimo ? '' : '<div class="flex-1 w-0.5 bg-slate-200 rounded my-1"></div>'}
+                    </div>
+                    <div class="flex-1 min-w-0 ${ultimo ? 'pb-1' : 'pb-3'}">
+                        <p class="h-9 flex items-center text-[10.5px] font-bold uppercase tracking-wider text-slate-400">${g.piso.label}</p>
+                        ${filasTiendas}
+                    </div>
+                </div>`;
+        }).join('');
+
+        const nTiendas = torre.lista.length;
+        const nPisos = pisos.length;
+
+        return `
+            <section class="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
+                <div class="bg-gradient-to-r ${torre.fondo} px-4 py-3 flex items-center gap-3 text-white">
+                    <div class="w-10 h-10 rounded-xl bg-white/20 border border-white/30 flex items-center justify-center font-display font-extrabold text-lg">${torre.letra}</div>
+                    <div>
+                        <p class="font-display font-bold text-[15px] leading-tight">Torre ${torre.letra}</p>
+                        <p class="text-[11px] text-white/80">${nTiendas} ${nTiendas === 1 ? 'tienda' : 'tiendas'} · ${nPisos} ${nPisos === 1 ? 'piso' : 'pisos'}</p>
                     </div>
                 </div>
-            </div>`;
+                <div class="px-4 pt-4 pb-2">${filasPisos}</div>
+            </section>`;
     }).join('');
 
     contenedor.innerHTML = `
-        <div class="bg-slate-200/70 p-1 rounded-full grid grid-cols-2 gap-1">
-            <button type="button" onclick="cambiarTorreDirectorio('A')" class="py-2 rounded-full text-xs font-bold transition-all ${clasePestana('A')}">Torre A</button>
-            <button type="button" onclick="cambiarTorreDirectorio('B')" class="py-2 rounded-full text-xs font-bold transition-all ${clasePestana('B')}">Torre B</button>
+        <div class="pl-1">
+            <h2 class="text-[14px] font-bold text-slate-800">Directorio del campus</h2>
+            <p class="text-[11.5px] text-slate-400">Encuentra en qué torre y piso queda cada tienda</p>
         </div>
-        <div class="pl-1 pt-1">
-            <h2 class="text-[14px] font-bold text-slate-800">Tiendas Torre ${torre}</h2>
-            <p class="text-[11px] text-slate-400">${lista.length} ${lista.length === 1 ? 'tienda' : 'tiendas'}</p>
-        </div>
-        <div>${placas || '<p class="text-[12.5px] text-slate-400 text-center py-8">No hay tiendas en esta torre.</p>'}</div>
+        ${tarjetas}
     `;
 }
-
-window.cambiarTorreDirectorio = function (torre) {
-    window.torreDirectorioActiva = torre;
-    dibujarDirectorio();
-};
 
 async function cargarDirectorioTiendas() {
     const contenedor = document.getElementById('runner-tiendas');
