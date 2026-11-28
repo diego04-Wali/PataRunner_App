@@ -3399,6 +3399,53 @@ async function cancelarPedidoAlumno(idPedido) {
 const runnerCheckbox = document.getElementById('runner-terms-checkbox');
 const activateRunnerBtn = document.getElementById('activate-runner-btn');
 
+// --- CONFETI DENTRO DE LA PANTALLA DE ACTIVACIÓN ---
+function lanzarConfetiRunner() {
+    const canvas = document.getElementById('runner-confetti');
+    if (!canvas || typeof confetti !== 'function') return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const lanzar = confetti.create(canvas, { resize: true, useWorker: false });
+    const colores = ['#10b981', '#34d399', '#059669', '#14b8a6', '#fcd34d', '#ffffff'];
+
+    // Dos cañones laterales
+    lanzar({ particleCount: 70, angle: 60,  spread: 65, startVelocity: 55, origin: { x: 0, y: 0.85 }, colors: colores });
+    lanzar({ particleCount: 70, angle: 120, spread: 65, startVelocity: 55, origin: { x: 1, y: 0.85 }, colors: colores });
+
+    // Lluvia desde arriba durante ~1.8 s
+    const fin = Date.now() + 1800;
+    (function lluvia() {
+        lanzar({ particleCount: 3, angle: 90, spread: 120, startVelocity: 18, gravity: 0.9, ticks: 200,
+                 origin: { x: Math.random(), y: -0.05 }, colors: colores });
+        if (Date.now() < fin) requestAnimationFrame(lluvia);
+    })();
+}
+
+// Muestra el estado de éxito + confeti y se resuelve cuando termina
+function mostrarExitoRunner() {
+    return new Promise((resolve) => {
+        const modal = document.getElementById('postular-runner');
+        const exito = document.getElementById('runner-exito');
+        if (!modal || !exito) return resolve();
+
+        modal.scrollTo(0, 0);
+        modal.style.overflow = 'hidden';
+        exito.classList.remove('hidden');
+        exito.style.display = 'flex';
+        if (window.lucide) lucide.createIcons();
+        lanzarConfetiRunner();
+
+        setTimeout(() => {
+            modal.classList.add('hidden');
+            modal.style.display = 'none';
+            modal.style.overflow = '';
+            exito.classList.add('hidden');
+            exito.style.display = '';
+            resolve();
+        }, 2600);   // duración de la celebración
+    });
+}
+
 // 1. FUNCIÓN PARA LEER TU BASE DE DATOS REAL Y APLICAR CAMBIOS
 function aplicarEstadoRunner() {
     const botonAbrirPostulacion = document.getElementById('btn-abrir-postulacion');
@@ -3498,10 +3545,10 @@ if (runnerCheckbox && activateRunnerBtn) {
         activateRunnerBtn.disabled = !e.target.checked;
         if (e.target.checked) {
             activateRunnerBtn.classList.remove('opacity-50', 'cursor-not-allowed');
-            activateRunnerBtn.classList.add('hover:bg-blue-700');
+            activateRunnerBtn.classList.add('hover:bg-emerald-700');
         } else {
             activateRunnerBtn.classList.add('opacity-50', 'cursor-not-allowed');
-            activateRunnerBtn.classList.remove('hover:bg-blue-700');
+            activateRunnerBtn.classList.remove('hover:bg-emerald-700');
         }
     });
 
@@ -3564,29 +3611,17 @@ if (runnerCheckbox && activateRunnerBtn) {
                 
                 isRunner = true;
 
-                // Ocultar modal de postulación
-                const modalPostular = document.getElementById('postular-runner');
-                if (modalPostular) {
-                    modalPostular.classList.add('hidden');
-                    modalPostular.style.display = 'none';
-                }
-                
-                // Aplicar cambio visual inmediato
-                if (typeof aplicarEstadoRunner === 'function') {
-                    aplicarEstadoRunner();
-                }
+                // Aplicar el cambio visual por detrás (el modal lo tapa)
+if (typeof aplicarEstadoRunner === 'function') {
+    aplicarEstadoRunner();
+}
 
-                Swal.fire({
-                    title: '¡Felicidades!',
-                    text: 'Ahora eres Runner oficial.',
-                    icon: 'success',
-                    confirmButtonColor: '#2563eb',
-                    confirmButtonText: 'Aceptar'
-                }).then(() => {
-                    if (typeof setActiveRole === 'function') {
-                        setActiveRole('runner'); 
-                    }
-                });
+// Celebración en la misma pantalla (sin SweetAlert)
+await mostrarExitoRunner();
+
+if (typeof setActiveRole === 'function') {
+    setActiveRole('runner');
+}
             } else {
                 Swal.fire({
                     title: 'Error',

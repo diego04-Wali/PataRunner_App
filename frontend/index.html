@@ -7,6 +7,7 @@
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://unpkg.com/lucide@latest"></script>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
 <link rel="stylesheet" href="css/style.css" />
 <link rel="manifest" href="manifest.json" />
 <link rel="icon" type="image/png" sizes="512x512" href="logo.png">
@@ -160,29 +161,94 @@
       </div>
 
       <!-- ===== PANTALLA: ONBOARDING RUNNER ===== -->
-      <div id="postular-runner" class="hidden absolute inset-0 z-50 bg-white flex-col overflow-y-auto px-6 pt-16 pb-8">
-        <h2 class="text-2xl font-bold text-slate-900 mb-4">Activar modo runner</h2>
-        <p class="text-sm text-slate-600 mb-4 leading-relaxed">Como runner podrás visualizar solicitudes de compra realizadas por otros estudiantes y decidir libremente cuáles deseas atender.</p>
-        <p class="text-sm text-slate-800 font-semibold mb-3">Antes de aceptar una solicitud, podrás revisar:</p>
-        <ul class="list-disc pl-5 text-sm text-slate-600 mb-6 space-y-2">
-            <li>Los productos solicitados.</li>
-            <li>Las tiendas que deberás visitar.</li>
-            <li>La ubicación de cada establecimiento.</li>
-            <li>El punto final de entrega.</li>
-            <li>La tarifa ofrecida por el solicitante.</li>
-        </ul>
-        <p class="text-sm text-slate-600 mb-8 leading-relaxed">No estás obligado a aceptar todas las solicitudes. Solo acepta pedidos cuyo recorrido, tiempo y tarifa consideres adecuados.</p>
-        <div class="mt-auto flex flex-col gap-4">
-            <label class="flex items-start gap-3 cursor-pointer bg-slate-50 p-4 rounded-xl border border-slate-200">
-                <input type="checkbox" id="runner-terms-checkbox" class="mt-0.5 rounded text-blue-600 border-slate-300 focus:ring-blue-500 w-5 h-5 cursor-pointer">
-                <span class="text-sm font-medium text-slate-700 leading-snug">He leído y acepto las responsabilidades del rol de runner.</span>
-            </label>
-            <div class="flex items-center gap-3 w-full">
-                <button onclick="document.getElementById('postular-runner').classList.add('hidden'); document.getElementById('postular-runner').style.display = 'none';" class="flex-1 py-3.5 rounded-xl border border-slate-200 text-slate-600 font-semibold text-sm hover:bg-slate-50 transition-colors">Cancelar</button>
-                <button id="activate-runner-btn" disabled class="flex-1 py-3.5 rounded-xl bg-blue-600 text-white font-semibold text-sm opacity-50 cursor-not-allowed transition-all">Activar modo runner</button>
-            </div>
-        </div>
+<div id="postular-runner" class="hidden absolute inset-0 z-50 bg-white flex-col overflow-y-auto">
+
+  <!-- Canvas del confeti (limitado a esta pantalla) -->
+  <canvas id="runner-confetti" class="absolute inset-0 w-full h-full pointer-events-none z-[60]"></canvas>
+
+  <!-- Estado de éxito -->
+  <div id="runner-exito" class="hidden absolute inset-0 z-[55] bg-gradient-to-b from-emerald-600 via-emerald-500 to-teal-500 flex-col items-center justify-center text-center px-8 text-white">
+    <div class="runner-exito-check w-24 h-24 rounded-full bg-white flex items-center justify-center shadow-2xl mb-5">
+      <i data-lucide="check" class="w-12 h-12 text-emerald-600" stroke-width="3"></i>
+    </div>
+    <h2 class="font-display text-3xl font-extrabold">¡Ya eres Runner!</h2>
+    <p class="text-sm text-emerald-50 mt-2">Te llevamos a tu panel…</p>
+  </div>
+
+  <!-- Cabecera esmeralda -->
+  <div class="relative shrink-0 bg-gradient-to-b from-emerald-600 via-emerald-500 to-teal-500 text-white px-6 pt-12 pb-7 rounded-b-[28px] overflow-hidden">
+    <div class="absolute -right-6 -top-6 w-32 h-32 rounded-full bg-white/10"></div>
+    <div class="absolute right-12 top-24 w-14 h-14 rounded-full bg-white/10"></div>
+    <div class="relative flex items-start justify-between gap-3">
+      <div>
+        <p class="text-[10.5px] font-bold uppercase tracking-widest text-emerald-100">Nuevo rol</p>
+        <h2 class="font-display text-[26px] leading-tight font-extrabold mt-1">Activar modo runner</h2>
+        <p class="text-[12.5px] text-emerald-50 mt-2 leading-snug">Atiende solicitudes de otros estudiantes y decide cuáles quieres hacer.</p>
       </div>
+      <div class="runner-cta-bici shrink-0 w-14 h-14 rounded-2xl bg-white/20 border border-white/30 flex items-center justify-center backdrop-blur-sm">
+        <i data-lucide="bike" class="w-7 h-7"></i>
+      </div>
+    </div>
+  </div>
+
+  <!-- Beneficios -->
+  <div class="px-6 mt-4 flex flex-wrap gap-2">
+    <span class="runner-fila inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
+      <i data-lucide="wallet" class="w-3.5 h-3.5"></i> Gana dinero extra
+    </span>
+    <span class="runner-fila inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+      <i data-lucide="compass" class="w-3.5 h-3.5"></i> Tú decides
+    </span>
+    <span class="runner-fila inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+      <i data-lucide="clock" class="w-3.5 h-3.5"></i> Entre clases
+    </span>
+  </div>
+
+  <!-- Qué podrás revisar -->
+  <div class="px-6 mt-5">
+    <p class="text-[13px] font-bold text-slate-800 mb-2.5">Antes de aceptar una solicitud, podrás revisar:</p>
+    <ul class="space-y-2">
+      <li class="runner-fila flex items-center gap-3">
+        <span class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0"><i data-lucide="shopping-basket" class="w-4 h-4"></i></span>
+        <span class="text-[13px] text-slate-700">Los productos solicitados</span>
+      </li>
+      <li class="runner-fila flex items-center gap-3">
+        <span class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0"><i data-lucide="store" class="w-4 h-4"></i></span>
+        <span class="text-[13px] text-slate-700">Las tiendas que deberás visitar</span>
+      </li>
+      <li class="runner-fila flex items-center gap-3">
+        <span class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0"><i data-lucide="map-pin" class="w-4 h-4"></i></span>
+        <span class="text-[13px] text-slate-700">La ubicación de cada establecimiento</span>
+      </li>
+      <li class="runner-fila flex items-center gap-3">
+        <span class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0"><i data-lucide="flag" class="w-4 h-4"></i></span>
+        <span class="text-[13px] text-slate-700">El punto final de entrega</span>
+      </li>
+      <li class="runner-fila flex items-center gap-3">
+        <span class="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0"><i data-lucide="banknote" class="w-4 h-4"></i></span>
+        <span class="text-[13px] text-slate-700">La tarifa ofrecida por el solicitante</span>
+      </li>
+    </ul>
+  </div>
+
+  <!-- Mensaje tranquilizador -->
+  <div class="runner-fila mx-6 mt-4 rounded-2xl bg-emerald-50 border border-emerald-100 p-3.5 flex items-start gap-3">
+    <i data-lucide="shield-check" class="w-5 h-5 text-emerald-600 shrink-0 mt-0.5"></i>
+    <p class="text-[12.5px] text-emerald-900 leading-snug"><span class="font-bold">No estás obligado a aceptar todas.</span> Solo acepta pedidos cuyo recorrido, tiempo y tarifa consideres adecuados.</p>
+  </div>
+
+  <!-- Barra inferior (siempre visible) -->
+  <div class="mt-auto sticky bottom-0 bg-white/95 backdrop-blur px-6 pt-3 pb-6 flex flex-col gap-3">
+    <label id="runner-terms-card" class="flex items-start gap-3 cursor-pointer bg-slate-50 p-3.5 rounded-xl border border-slate-200 transition-all">
+      <input type="checkbox" id="runner-terms-checkbox" class="mt-0.5 rounded text-emerald-600 border-slate-300 focus:ring-emerald-500 w-5 h-5 cursor-pointer">
+      <span class="text-[13px] font-medium text-slate-700 leading-snug">He leído y acepto las responsabilidades del rol de runner.</span>
+    </label>
+    <div class="flex items-center gap-3 w-full">
+      <button onclick="document.getElementById('postular-runner').classList.add('hidden'); document.getElementById('postular-runner').style.display = 'none';" class="flex-1 py-3.5 rounded-xl border border-slate-200 text-slate-600 font-semibold text-sm hover:bg-slate-50 transition-colors">Cancelar</button>
+      <button id="activate-runner-btn" disabled class="btn-runner-cta relative flex-1 py-3.5 rounded-xl bg-emerald-600 text-white font-semibold text-sm opacity-50 cursor-not-allowed transition-all">Activar modo runner</button>
+    </div>
+  </div>
+</div>
 
       <!-- ===== CONTENIDO SCROLLABLE PRINCIPAL ===== -->
       <div class="flex-1 overflow-y-auto pb-2">

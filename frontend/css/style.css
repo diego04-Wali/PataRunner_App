@@ -301,3 +301,36 @@
   pointer-events: none;
 }
 #role-switcher-bar.con-scroll::after { opacity: 1; }
+
+/* ===== ONBOARDING RUNNER ===== */
+@keyframes runner-sube {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: none; }
+}
+#postular-runner:not(.hidden) .runner-fila { animation: runner-sube 0.4s ease both; }
+#postular-runner .runner-fila:nth-child(1) { animation-delay: 0.10s; }
+#postular-runner .runner-fila:nth-child(2) { animation-delay: 0.17s; }
+#postular-runner .runner-fila:nth-child(3) { animation-delay: 0.24s; }
+#postular-runner .runner-fila:nth-child(4) { animation-delay: 0.31s; }
+#postular-runner .runner-fila:nth-child(5) { animation-delay: 0.38s; }
+
+/* La tarjeta del checkbox se "enciende" al marcarlo */
+#runner-terms-card:has(input:checked) {
+  border-color: #10b981;
+  background-color: #ecfdf5;
+}
+
+/* El brillo del botón solo aparece cuando está activo */
+#activate-runner-btn:disabled::after { display: none; }
+
+/* Check de éxito */
+@keyframes runner-pop {
+  0%   { transform: scale(0); }
+  60%  { transform: scale(1.15); }
+  100% { transform: scale(1); }
+}
+.runner-exito-check { animation: runner-pop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  #postular-runner .runner-fila, .runner-exito-check { animation: none; }
+}
