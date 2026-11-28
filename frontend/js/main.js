@@ -3047,9 +3047,9 @@ function cambiarVistaRunner(vista) {
 }
 window.cambiarVistaRunner = cambiarVistaRunner;
 
-// ===== DIRECTORIO DE TIENDAS (edificios por torre y piso) =====
+// ===== DIRECTORIO DE TIENDAS (torres SVG clicables) =====
+window.torreDirectorioActiva = 'A';
 
-// Código, nombre, orden y color de cada piso según el texto de "ubicacion"
 function infoPisoDirectorio(ubicacion) {
     const u = (ubicacion || '').toLowerCase();
     const num = (u.match(/\d+/) || ['1'])[0];
@@ -3065,81 +3065,135 @@ function infoPisoDirectorio(ubicacion) {
     return { code: '•', label: (ubicacion || 'Otra ubicación').replace(/\s*[-–•]\s*Torre\s*[AB]\s*$/i, ''), nivel: -99, color: '#475569' };
 }
 
+// Ilustración: dos torres unidas por un puente
+function svgTorresDirectorio(activa) {
+    const torre = (letra, x) => {
+        const on = activa === letra;
+        const trazo = on ? '#059669' : '#334155';
+        const relleno = on ? '#d1fae5' : '#ffffff';
+        const cx = x + 48;
+        return `
+            <g onclick="seleccionarTorreDirectorio('${letra}')" style="cursor:pointer" role="button" aria-label="Torre ${letra}">
+                <rect x="${x}" y="22" width="96" height="148" rx="3" fill="${relleno}" stroke="${trazo}" stroke-width="${on ? 2.2 : 1.6}" style="transition:fill .3s, stroke .3s"/>
+                <line x1="${x}" y1="48" x2="${x + 96}" y2="48" stroke="${trazo}" stroke-width="1.2"/>
+                <text x="${cx}" y="41" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-size="14" font-weight="700" fill="${trazo}">UTP</text>
+                <g stroke="${trazo}" stroke-width="1.1">
+                    <line x1="${x + 24}" y1="54" x2="${x + 24}" y2="62"/>
+                    <line x1="${x + 48}" y1="54" x2="${x + 48}" y2="62"/>
+                    <line x1="${x + 72}" y1="54" x2="${x + 72}" y2="62"/>
+                    <line x1="${x + 14}" y1="66" x2="${x + 82}" y2="66"/>
+                    <line x1="${x + 14}" y1="78" x2="${x + 82}" y2="78"/>
+                    <line x1="${x + 14}" y1="148" x2="${x + 82}" y2="148"/>
+                    <rect x="${x + 36}" y="154" width="24" height="16" fill="none"/>
+                </g>
+                <text x="${cx}" y="126" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-size="38" font-weight="800" fill="${on ? '#059669' : '#94a3b8'}" style="transition:fill .3s">${letra}</text>
+            </g>`;
+    };
+
+    const arbol = (cx) => `
+        <g stroke="#334155" stroke-width="1.3" fill="#ffffff">
+            <ellipse cx="${cx}" cy="155" rx="7" ry="10"/>
+            <line x1="${cx}" y1="165" x2="${cx}" y2="170"/>
+        </g>`;
+
+    const persona = (cx) => `
+        <g stroke="#334155" stroke-width="1.2" fill="#ffffff" stroke-linecap="round">
+            <circle cx="${cx}" cy="159" r="2.2"/>
+            <line x1="${cx}" y1="161.5" x2="${cx}" y2="166"/>
+            <line x1="${cx}" y1="166" x2="${cx - 2}" y2="170"/>
+            <line x1="${cx}" y1="166" x2="${cx + 2}" y2="170"/>
+        </g>`;
+
+    // Puente entre torres
+    let ticks = '';
+    for (let i = 1; i < 8; i++) ticks += `<line x1="${136 + i * 11}" y1="84" x2="${136 + i * 11}" y2="100" stroke="#334155" stroke-width="1"/>`;
+
+    return `
+        <rect x="136" y="84" width="88" height="16" fill="#ffffff" stroke="#334155" stroke-width="1.4"/>
+        ${ticks}
+        ${torre('A', 40)}
+        ${torre('B', 224)}
+        <line x1="10" y1="170" x2="350" y2="170" stroke="#334155" stroke-width="1.5"/>
+        ${arbol(20)} ${arbol(34)} ${arbol(160)} ${arbol(200)} ${arbol(332)}
+        ${persona(176)} ${persona(186)} ${persona(344)}
+    `;
+}
+
 function dibujarDirectorio() {
     const contenedor = document.getElementById('runner-tiendas');
     const tiendas = window._tiendasDirectorio || [];
+    const activa = window.torreDirectorioActiva || 'A';
     const esB = (t) => t.nombre.includes('(Torre B)');
+    const lista = tiendas.filter(t => activa === 'B' ? esB(t) : !esB(t));
 
-    const torres = [
-        { letra: 'A', fondo: 'from-emerald-600 to-teal-500', lista: tiendas.filter(t => !esB(t)) },
-        { letra: 'B', fondo: 'from-teal-600 to-cyan-500',    lista: tiendas.filter(esB) }
-    ];
+    // Agrupar tiendas por piso (de arriba hacia abajo)
+    const grupos = {};
+    lista.forEach(tienda => {
+        const piso = infoPisoDirectorio(tienda.ubicacion);
+        if (!grupos[piso.label]) grupos[piso.label] = { piso, tiendas: [] };
+        grupos[piso.label].tiendas.push(tienda);
+    });
+    const pisos = Object.values(grupos).sort((a, b) => b.piso.nivel - a.piso.nivel);
 
-    const tarjetas = torres.filter(t => t.lista.length > 0).map(torre => {
-        // Agrupar tiendas por piso y ordenar de arriba hacia abajo
-        const grupos = {};
-        torre.lista.forEach(tienda => {
-            const piso = infoPisoDirectorio(tienda.ubicacion);
-            if (!grupos[piso.label]) grupos[piso.label] = { piso, tiendas: [] };
-            grupos[piso.label].tiendas.push(tienda);
-        });
-        const pisos = Object.values(grupos).sort((a, b) => b.piso.nivel - a.piso.nivel);
-
-        const filasPisos = pisos.map((g, idx) => {
-            const ultimo = idx === pisos.length - 1;
-
-            const filasTiendas = g.tiendas.map(tienda => {
-                const nombre = tienda.nombre.replace(/\s*\(Torre B\)/, '');
-                const stock = esB(tienda)
-                    ? `<span class="inline-block mt-1 text-[9px] font-semibold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded uppercase tracking-wide border border-amber-100">Stock limitado</span>`
-                    : '';
-                return `
-                    <div class="flex items-center gap-3 bg-slate-50 border border-slate-100 rounded-xl px-3 py-2.5 mb-1.5">
-                        <div class="w-9 h-9 rounded-lg bg-white border border-slate-100 shadow-sm flex items-center justify-center shrink-0 text-lg">🏪</div>
-                        <div class="min-w-0 flex-1">
-                            <h3 class="text-[13.5px] font-bold text-slate-800 leading-tight">${nombre}</h3>
-                            ${stock}
-                        </div>
-                    </div>`;
-            }).join('');
-
+    const filasPisos = pisos.map((g, idx) => {
+        const ultimo = idx === pisos.length - 1;
+        const filasTiendas = g.tiendas.map(tienda => {
+            const nombre = tienda.nombre.replace(/\s*\(Torre B\)/, '');
+            const stock = esB(tienda)
+                ? `<span class="inline-block mt-1 text-[9px] font-semibold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded uppercase tracking-wide border border-amber-100">Stock limitado</span>`
+                : '';
             return `
-                <div class="flex gap-3">
-                    <div class="flex flex-col items-center">
-                        <div class="w-9 h-9 rounded-full flex items-center justify-center text-white font-display font-bold text-[11px] shadow-sm shrink-0" style="background:${g.piso.color}">${g.piso.code}</div>
-                        ${ultimo ? '' : '<div class="flex-1 w-0.5 bg-slate-200 rounded my-1"></div>'}
-                    </div>
-                    <div class="flex-1 min-w-0 ${ultimo ? 'pb-1' : 'pb-3'}">
-                        <p class="h-9 flex items-center text-[10.5px] font-bold uppercase tracking-wider text-slate-400">${g.piso.label}</p>
-                        ${filasTiendas}
+                <div class="flex items-center gap-3 bg-slate-50 border border-slate-100 rounded-xl px-3 py-2.5 mb-1.5">
+                    <div class="w-9 h-9 rounded-lg bg-white border border-slate-100 shadow-sm flex items-center justify-center shrink-0 text-lg">🏪</div>
+                    <div class="min-w-0 flex-1">
+                        <h3 class="text-[13.5px] font-bold text-slate-800 leading-tight">${nombre}</h3>
+                        ${stock}
                     </div>
                 </div>`;
         }).join('');
 
-        const nTiendas = torre.lista.length;
-        const nPisos = pisos.length;
-
         return `
-            <section class="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
-                <div class="bg-gradient-to-r ${torre.fondo} px-4 py-3 flex items-center gap-3 text-white">
-                    <div class="w-10 h-10 rounded-xl bg-white/20 border border-white/30 flex items-center justify-center font-display font-extrabold text-lg">${torre.letra}</div>
-                    <div>
-                        <p class="font-display font-bold text-[15px] leading-tight">Torre ${torre.letra}</p>
-                        <p class="text-[11px] text-white/80">${nTiendas} ${nTiendas === 1 ? 'tienda' : 'tiendas'} · ${nPisos} ${nPisos === 1 ? 'piso' : 'pisos'}</p>
-                    </div>
+            <div class="flex gap-3">
+                <div class="flex flex-col items-center">
+                    <div class="w-9 h-9 rounded-full flex items-center justify-center text-white font-display font-bold text-[11px] shadow-sm shrink-0" style="background:${g.piso.color}">${g.piso.code}</div>
+                    ${ultimo ? '' : '<div class="flex-1 w-0.5 bg-slate-200 rounded my-1"></div>'}
                 </div>
-                <div class="px-4 pt-4 pb-2">${filasPisos}</div>
-            </section>`;
+                <div class="flex-1 min-w-0 ${ultimo ? 'pb-1' : 'pb-3'}">
+                    <p class="h-9 flex items-center text-[10.5px] font-bold uppercase tracking-wider text-slate-400">${g.piso.label}</p>
+                    ${filasTiendas}
+                </div>
+            </div>`;
     }).join('');
 
+    const n = lista.length;
+
     contenedor.innerHTML = `
-        <div class="pl-1">
-            <h2 class="text-[14px] font-bold text-slate-800">Directorio del campus</h2>
-            <p class="text-[11.5px] text-slate-400">Encuentra en qué torre y piso queda cada tienda</p>
+        <div class="bg-gradient-to-b from-slate-50 to-white rounded-3xl border border-slate-100 shadow-sm px-3 pt-4 pb-3">
+            <svg viewBox="0 0 360 180" class="w-full h-auto select-none" role="img" aria-label="Torres A y B del campus">
+                ${svgTorresDirectorio(activa)}
+            </svg>
+            <p class="text-center text-[11px] text-slate-400 mt-1">Toca una torre para ver sus tiendas</p>
         </div>
-        ${tarjetas}
+
+        <section class="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
+            <div class="flex items-center gap-3 px-4 py-3 border-b border-slate-50">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-600 to-teal-500 text-white flex items-center justify-center font-display font-extrabold text-base">${activa}</div>
+                <div>
+                    <p class="font-display font-bold text-[14px] text-slate-800 leading-tight">Torre ${activa}</p>
+                    <p class="text-[11px] text-slate-400">${n} ${n === 1 ? 'tienda' : 'tiendas'} · ${pisos.length} ${pisos.length === 1 ? 'piso' : 'pisos'}</p>
+                </div>
+            </div>
+            <div class="px-4 pt-4 pb-2">
+                ${filasPisos || '<p class="text-[12.5px] text-slate-400 text-center py-6">No hay tiendas en esta torre.</p>'}
+            </div>
+        </section>
     `;
 }
+
+window.seleccionarTorreDirectorio = function (torre) {
+    window.torreDirectorioActiva = torre;
+    dibujarDirectorio();
+};
 
 async function cargarDirectorioTiendas() {
     const contenedor = document.getElementById('runner-tiendas');
