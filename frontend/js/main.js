@@ -1049,7 +1049,44 @@ function showTab(tabName) {
   });
 
   if (window.lucide) lucide.createIcons();
+  moverBurbujaNav(); 
 }
+
+// ===== BURBUJA DESLIZANTE DE LA BARRA INFERIOR =====
+function moverBurbujaNav() {
+  ['nav-alumno-group', 'nav-runner-group'].forEach((id) => {
+    const group = document.getElementById(id);
+    if (!group || group.classList.contains('hidden')) return;
+
+    const bubble = group.querySelector('.nav-bubble');
+    const active = group.querySelector('.nav-btn-item.active');
+    if (!bubble || !active) return;
+
+    const x = active.offsetLeft + active.offsetWidth / 2 - bubble.offsetWidth / 2;
+    bubble.style.transform = `translateX(${x}px)`;
+
+    if (!bubble.dataset.ready) {
+      void bubble.offsetWidth;          // fuerza el primer posicionamiento sin animar
+      bubble.dataset.ready = '1';
+    }
+  });
+}
+
+// Al presionar un botón, ese pasa a ser el activo dentro de su barra
+document.querySelectorAll('.nav-btn-item').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    btn.parentElement.querySelectorAll('.nav-btn-item').forEach((b) => {
+      const esEste = b === btn;
+      b.classList.toggle('active', esEste);
+      b.classList.toggle('text-white', esEste);
+      b.classList.toggle('text-white/75', !esEste);
+    });
+    moverBurbujaNav();
+  });
+});
+
+window.addEventListener('resize', moverBurbujaNav);
+window.addEventListener('load', moverBurbujaNav);
 
 function actualizarBarraPorRol(rol) {
   const curveSvg = document.getElementById('nav-curve-svg');

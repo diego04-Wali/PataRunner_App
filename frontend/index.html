@@ -781,6 +781,7 @@
 
         <!-- MODO ALUMNO: 4 botones + Carrito encajado en la cuna -->
         <div id="nav-alumno-group" class="absolute inset-x-0 bottom-0 h-[64px] px-3 grid grid-cols-5 items-center text-white">
+          <span class="nav-bubble"></span> 
           <button onclick="showTab('inicio')" class="nav-btn-item active flex flex-col items-center justify-center gap-0.5 pt-1" data-nav="inicio">
             <i data-lucide="home" class="w-5 h-5"></i>
             <span class="text-[9.5px] font-semibold tracking-tight">Inicio</span>
@@ -816,7 +817,8 @@
         </div>
 
         <!-- MODO RUNNER: Barra esmeralda degradada limpia de 4 botones -->
-        <div id="nav-runner-group" class="hidden w-full h-[64px] px-4 grid grid-cols-4 items-center bg-gradient-to-r from-emerald-600 via-emerald-500 to-teal-500 text-white shadow-[0_-4px_12px_rgba(5,150,105,0.18)]">
+        <div id="nav-runner-group" class="relative hidden w-full h-[64px] px-4 grid grid-cols-4 items-center bg-gradient-to-r from-emerald-600 via-emerald-500 to-teal-500 text-white shadow-[0_-4px_12px_rgba(5,150,105,0.18)]">
+          <span class="nav-bubble"></span>  
           <button onclick="showTab('runner'); if(typeof cargarEntregasActivas === 'function') cargarEntregasActivas();" class="nav-btn-item active flex flex-col items-center justify-center gap-0.5 pt-1" data-nav="runner">
             <i data-lucide="home" class="w-5 h-5"></i>
             <span class="text-[9.5px] font-semibold">Inicio</span>
