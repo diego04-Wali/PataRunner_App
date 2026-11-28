@@ -3048,7 +3048,7 @@ function cambiarVistaRunner(vista) {
 window.cambiarVistaRunner = cambiarVistaRunner;
 
 // ===== DIRECTORIO DE TIENDAS (torres SVG clicables) =====
-window.torreDirectorioActiva = 'A';
+window.torreDirectorioActiva = null;
 
 function infoPisoDirectorio(ubicacion) {
     const u = (ubicacion || '').toLowerCase();
@@ -3073,10 +3073,10 @@ function svgTorresDirectorio(activa) {
         const relleno = on ? '#d1fae5' : '#ffffff';
         const cx = x + 48;
         return `
-            <g onclick="seleccionarTorreDirectorio('${letra}')" style="cursor:pointer" role="button" aria-label="Torre ${letra}">
+            <g data-torre="${letra}" onclick="seleccionarTorreDirectorio('${letra}')" style="cursor:pointer" role="button" aria-label="Torre ${letra}">
                 <rect x="${x}" y="22" width="96" height="148" rx="3" fill="${relleno}" stroke="${trazo}" stroke-width="${on ? 2.2 : 1.6}" style="transition:fill .3s, stroke .3s"/>
                 <line x1="${x}" y1="48" x2="${x + 96}" y2="48" stroke="${trazo}" stroke-width="1.2"/>
-                <text x="${cx}" y="41" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-size="14" font-weight="700" fill="${trazo}">UTP</text>
+                <text x="${cx}" y="41" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-size="14" font-weight="700" fill="${on ? '#059669' : (activa === null ? '#0f766e' : '#94a3b8')}">UTP</text>
                 <g stroke="${trazo}" stroke-width="1.1">
                     <line x1="${x + 24}" y1="54" x2="${x + 24}" y2="62"/>
                     <line x1="${x + 48}" y1="54" x2="${x + 48}" y2="62"/>
@@ -3119,14 +3119,45 @@ function svgTorresDirectorio(activa) {
     `;
 }
 
+// Animación segura (respeta "reducir movimiento" del sistema)
+function animarDirectorio(el, fotogramas, opciones) {
+    if (!el || !el.animate) return Promise.resolve();
+    const reducir = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const anim = el.animate(fotogramas, { ...opciones, duration: reducir ? 0 : opciones.duration });
+    return anim.finished.catch(() => {});
+}
+
+// Qué vista mostrar según haya o no una torre elegida
 function dibujarDirectorio() {
+    if (window.torreDirectorioActiva) dibujarTiendasDirectorio();
+    else dibujarTorresDirectorio();
+}
+
+// VISTA 1: solo las torres
+function dibujarTorresDirectorio() {
+    const contenedor = document.getElementById('runner-tiendas');
+    contenedor.innerHTML = `
+        <div class="pl-1">
+            <h2 class="text-[14px] font-bold text-slate-800">Directorio del campus</h2>
+            <p class="text-[11.5px] text-slate-400">Elige una torre para ver sus tiendas</p>
+        </div>
+        <div class="overflow-hidden bg-gradient-to-b from-slate-50 to-white rounded-3xl border border-slate-100 shadow-sm px-3 pt-6 pb-4">
+            <svg id="svg-torres-directorio" viewBox="0 0 360 180" class="w-full h-auto select-none" role="img" aria-label="Torres A y B del campus">
+                ${svgTorresDirectorio(null)}
+            </svg>
+            <p class="text-center text-[11.5px] text-slate-400 mt-3">Toca una torre para entrar</p>
+        </div>
+    `;
+}
+
+// VISTA 2: tiendas de la torre elegida
+function dibujarTiendasDirectorio() {
     const contenedor = document.getElementById('runner-tiendas');
     const tiendas = window._tiendasDirectorio || [];
-    const activa = window.torreDirectorioActiva || 'A';
+    const activa = window.torreDirectorioActiva;
     const esB = (t) => t.nombre.includes('(Torre B)');
     const lista = tiendas.filter(t => activa === 'B' ? esB(t) : !esB(t));
 
-    // Agrupar tiendas por piso (de arriba hacia abajo)
     const grupos = {};
     lista.forEach(tienda => {
         const piso = infoPisoDirectorio(tienda.ubicacion);
@@ -3168,20 +3199,18 @@ function dibujarDirectorio() {
     const n = lista.length;
 
     contenedor.innerHTML = `
-        <div class="bg-gradient-to-b from-slate-50 to-white rounded-3xl border border-slate-100 shadow-sm px-3 pt-4 pb-3">
-            <svg viewBox="0 0 360 180" class="w-full h-auto select-none" role="img" aria-label="Torres A y B del campus">
-                ${svgTorresDirectorio(activa)}
-            </svg>
-            <p class="text-center text-[11px] text-slate-400 mt-1">Toca una torre para ver sus tiendas</p>
-        </div>
-
-        <section class="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
+        <section id="directorio-interior" class="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
             <div class="flex items-center gap-3 px-4 py-3 border-b border-slate-50">
                 <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-600 to-teal-500 text-white flex items-center justify-center font-display font-extrabold text-base">${activa}</div>
-                <div>
+                <div class="flex-1 min-w-0">
                     <p class="font-display font-bold text-[14px] text-slate-800 leading-tight">Torre ${activa}</p>
                     <p class="text-[11px] text-slate-400">${n} ${n === 1 ? 'tienda' : 'tiendas'} · ${pisos.length} ${pisos.length === 1 ? 'piso' : 'pisos'}</p>
                 </div>
+                <button type="button" onclick="volverATorresDirectorio()" aria-label="Volver a las torres"
+                    class="flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 active:scale-95 px-3 py-1.5 rounded-full transition">
+                    <svg viewBox="0 0 24 24" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+                    Torres
+                </button>
             </div>
             <div class="px-4 pt-4 pb-2">
                 ${filasPisos || '<p class="text-[12.5px] text-slate-400 text-center py-6">No hay tiendas en esta torre.</p>'}
@@ -3190,9 +3219,55 @@ function dibujarDirectorio() {
     `;
 }
 
-window.seleccionarTorreDirectorio = function (torre) {
+// ENTRAR a una torre: zoom hacia ella y luego aparecen sus tiendas
+window.seleccionarTorreDirectorio = async function (torre) {
+    if (window._animandoDirectorio) return;
+    window._animandoDirectorio = true;
+
+    const svg = document.getElementById('svg-torres-directorio');
+    if (svg) {
+        // La torre tocada se ilumina antes del acercamiento
+        const rect = svg.querySelector(`[data-torre="${torre}"] rect`);
+        if (rect) { rect.setAttribute('fill', '#d1fae5'); rect.setAttribute('stroke', '#059669'); }
+
+        svg.style.transformOrigin = torre === 'A' ? '24% 53%' : '76% 53%';
+        await animarDirectorio(svg, [
+            { transform: 'scale(1)',   opacity: 1 },
+            { transform: 'scale(2.6)', opacity: 1, offset: 0.6 },
+            { transform: 'scale(4)',   opacity: 0 }
+        ], { duration: 650, easing: 'cubic-bezier(0.6, 0, 0.9, 0.4)', fill: 'forwards' });
+    }
+
     window.torreDirectorioActiva = torre;
-    dibujarDirectorio();
+    dibujarTiendasDirectorio();
+
+    await animarDirectorio(document.getElementById('directorio-interior'), [
+        { opacity: 0, transform: 'scale(1.15)' },
+        { opacity: 1, transform: 'scale(1)' }
+    ], { duration: 450, easing: 'ease-out' });
+
+    window._animandoDirectorio = false;
+};
+
+// SALIR de la torre: vuelve a las dos torres con el zoom inverso
+window.volverATorresDirectorio = async function () {
+    if (window._animandoDirectorio) return;
+    window._animandoDirectorio = true;
+
+    const previa = window.torreDirectorioActiva;
+    window.torreDirectorioActiva = null;
+    dibujarTorresDirectorio();
+
+    const svg = document.getElementById('svg-torres-directorio');
+    if (svg) {
+        svg.style.transformOrigin = previa === 'B' ? '76% 53%' : '24% 53%';
+        await animarDirectorio(svg, [
+            { transform: 'scale(3)', opacity: 0 },
+            { transform: 'scale(1)', opacity: 1 }
+        ], { duration: 500, easing: 'ease-out' });
+    }
+
+    window._animandoDirectorio = false;
 };
 
 async function cargarDirectorioTiendas() {
