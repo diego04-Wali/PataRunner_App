@@ -767,7 +767,7 @@
       <!-- ===== NAV BAR INFERIOR CURVA (ESTILO CUNA PROFUNDA) ===== -->
       <div id="bottom-nav-bar" class="shrink-0 w-full relative z-30 select-none bg-transparent">
         <!-- SVG Curvo con muesca semicircular profunda (Modo Alumno) -->
-        <svg id="nav-curve-svg" viewBox="0 0 380 82" preserveAspectRatio="none" class="w-full h-[82px] block pointer-events-none drop-shadow-[0_-4px_14px_rgba(37,99,235,0.2)]">
+        <svg id="nav-curve-svg" viewBox="0 0 380 82" preserveAspectRatio="none" class="w-full h-[82px] block pointer-events-none">
           <defs>
             <linearGradient id="navGradAlumno" x1="0%" y1="0%" x2="100%" y2="0%">
               <stop offset="0%" stop-color="#2563EB" />
@@ -817,7 +817,7 @@
         </div>
 
         <!-- MODO RUNNER: Barra esmeralda degradada limpia de 4 botones -->
-        <div id="nav-runner-group" class="relative hidden w-full h-[64px] px-4 grid grid-cols-4 items-center bg-gradient-to-r from-emerald-600 via-emerald-500 to-teal-500 text-white shadow-[0_-4px_12px_rgba(5,150,105,0.18)]">
+        <div id="nav-runner-group" class="relative hidden w-full h-[64px] px-4 grid grid-cols-4 items-center bg-gradient-to-r from-emerald-600 via-emerald-500 to-teal-500 text-white">
           <span class="nav-bubble"></span>  
           <button onclick="showTab('runner'); if(typeof cargarEntregasActivas === 'function') cargarEntregasActivas();" class="nav-btn-item active flex flex-col items-center justify-center gap-0.5 pt-1" data-nav="runner">
             <i data-lucide="home" class="w-5 h-5"></i>

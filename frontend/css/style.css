@@ -221,8 +221,7 @@
   width: var(--bubble);
   height: var(--bubble);
   border-radius: 9999px;
-  background: var(--bubble-bg);   /* 👈 ya no es #0f172a */
-  box-shadow: 0 0 0 5px var(--nav-bg), 0 6px 14px rgba(15, 23, 42, 0.2);
+  background: var(--bubble-bg);  
   pointer-events: none;
   z-index: 0;
   will-change: transform;
@@ -274,11 +273,11 @@
 /* hombro derecho */
 .nav-bubble::after {
   left: 51.8px;
-  background: radial-gradient(circle at 100% 100%, transparent 13.5px, #ffffff 14px);
+  background: radial-gradient(circle at 100% 100%, transparent 13.5px, var(--nav-bg) 14px);
 }
 
 /* hombro izquierdo */
 .nav-bubble::before {
   left: -17.8px;
-  background: radial-gradient(circle at 0% 100%, transparent 13.5px, #ffffff 14px);
+  background: radial-gradient(circle at 0% 100%, transparent 13.5px, var(--nav-bg) 14px);
 }

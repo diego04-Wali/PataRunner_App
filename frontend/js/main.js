@@ -1061,6 +1061,12 @@ function moverBurbujaNav() {
     const bubble = group.querySelector('.nav-bubble');
     const active = group.querySelector('.nav-btn-item.active');
     if (!bubble || !active) return;
+    const tab = document.querySelector('[id^="tab-"]:not(.hidden)');
+    if (tab) {
+      let fondo = getComputedStyle(tab).backgroundColor;
+      if (!fondo || fondo === 'rgba(0, 0, 0, 0)' || fondo === 'transparent') fondo = '#ffffff';
+      group.style.setProperty('--nav-bg', fondo);
+    }
 
     const x = active.offsetLeft + active.offsetWidth / 2 - bubble.offsetWidth / 2;
     bubble.style.transform = `translateX(${x}px)`;
