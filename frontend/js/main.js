@@ -3065,96 +3065,103 @@ function infoPisoDirectorio(ubicacion) {
     return { code: '•', label: (ubicacion || 'Otra ubicación').replace(/\s*[-–•]\s*Torre\s*[AB]\s*$/i, ''), nivel: -99, color: '#475569' };
 }
 
-// Ilustración: dos torres unidas por un puente
+// Ilustración: dos torres unidas por un puente (viewBox 360 x 380)
 function svgTorresDirectorio(activa) {
     const torre = (letra, x) => {
         const on = activa === letra;
         const trazo = on ? '#059669' : '#334155';
         const relleno = on ? '#d1fae5' : '#ffffff';
-        const cx = x + 48;
+        const colorLetra = on ? '#059669' : (activa === null ? '#0f766e' : '#94a3b8');
+        const cx = x + 65;
         return `
-            <g data-torre="${letra}" onclick="seleccionarTorreDirectorio('${letra}')" style="cursor:pointer" role="button" aria-label="Torre ${letra}">
-                <rect x="${x}" y="22" width="96" height="148" rx="3" fill="${relleno}" stroke="${trazo}" stroke-width="${on ? 2.2 : 1.6}" style="transition:fill .3s, stroke .3s"/>
-                <line x1="${x}" y1="48" x2="${x + 96}" y2="48" stroke="${trazo}" stroke-width="1.2"/>
-                <text x="${cx}" y="41" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-size="14" font-weight="700" fill="${on ? '#059669' : (activa === null ? '#0f766e' : '#94a3b8')}">UTP</text>
-                <g stroke="${trazo}" stroke-width="1.1">
-                    <line x1="${x + 24}" y1="54" x2="${x + 24}" y2="62"/>
-                    <line x1="${x + 48}" y1="54" x2="${x + 48}" y2="62"/>
-                    <line x1="${x + 72}" y1="54" x2="${x + 72}" y2="62"/>
-                    <line x1="${x + 14}" y1="66" x2="${x + 82}" y2="66"/>
-                    <line x1="${x + 14}" y1="78" x2="${x + 82}" y2="78"/>
-                    <line x1="${x + 14}" y1="148" x2="${x + 82}" y2="148"/>
-                    <rect x="${x + 36}" y="154" width="24" height="16" fill="none"/>
+            <g data-torre="${letra}" onclick="seleccionarTorreDirectorio('${letra}')" style="cursor:pointer" role="button" aria-label="Entrar a la Torre ${letra}">
+                <rect class="cuerpo" x="${x}" y="30" width="130" height="320" rx="4" fill="${relleno}" stroke="${trazo}" stroke-width="2"/>
+                <line x1="${x}" y1="64" x2="${x + 130}" y2="64" stroke="${trazo}" stroke-width="1.5"/>
+                <text x="${cx}" y="53" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-size="20" font-weight="700" fill="${trazo}">UTP</text>
+                <g stroke="${trazo}" stroke-width="1.4">
+                    <line x1="${x + 34}" y1="70" x2="${x + 34}" y2="80"/>
+                    <line x1="${x + 65}" y1="70" x2="${x + 65}" y2="80"/>
+                    <line x1="${x + 96}" y1="70" x2="${x + 96}" y2="80"/>
+                    <line x1="${x + 18}" y1="88" x2="${x + 112}" y2="88"/>
+                    <line x1="${x + 18}" y1="102" x2="${x + 112}" y2="102"/>
+                    <line x1="${x + 18}" y1="288" x2="${x + 112}" y2="288"/>
                 </g>
-                <text x="${cx}" y="126" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-size="38" font-weight="800" fill="${on ? '#059669' : '#94a3b8'}" style="transition:fill .3s">${letra}</text>
+                <text x="${cx}" y="224" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-size="78" font-weight="800" fill="${colorLetra}">${letra}</text>
+                <rect class="puerta" x="${x + 48}" y="306" width="34" height="44" rx="2" fill="#ffffff" stroke="${trazo}" stroke-width="1.8"/>
+                <line x1="${cx}" y1="306" x2="${cx}" y2="350" stroke="${trazo}" stroke-width="1.4"/>
+                <circle cx="${cx - 5}" cy="330" r="1.6" fill="${trazo}"/>
+                <circle cx="${cx + 5}" cy="330" r="1.6" fill="${trazo}"/>
             </g>`;
     };
 
     const arbol = (cx) => `
         <g stroke="#334155" stroke-width="1.3" fill="#ffffff">
-            <ellipse cx="${cx}" cy="155" rx="7" ry="10"/>
-            <line x1="${cx}" y1="165" x2="${cx}" y2="170"/>
+            <ellipse cx="${cx}" cy="328" rx="9" ry="14"/>
+            <line x1="${cx}" y1="342" x2="${cx}" y2="350"/>
         </g>`;
 
     const persona = (cx) => `
-        <g stroke="#334155" stroke-width="1.2" fill="#ffffff" stroke-linecap="round">
-            <circle cx="${cx}" cy="159" r="2.2"/>
-            <line x1="${cx}" y1="161.5" x2="${cx}" y2="166"/>
-            <line x1="${cx}" y1="166" x2="${cx - 2}" y2="170"/>
-            <line x1="${cx}" y1="166" x2="${cx + 2}" y2="170"/>
+        <g stroke="#334155" stroke-width="1.3" fill="#ffffff" stroke-linecap="round">
+            <circle cx="${cx}" cy="333" r="2.6"/>
+            <line x1="${cx}" y1="336" x2="${cx}" y2="343"/>
+            <line x1="${cx}" y1="343" x2="${cx - 2.5}" y2="350"/>
+            <line x1="${cx}" y1="343" x2="${cx + 2.5}" y2="350"/>
         </g>`;
 
     // Puente entre torres
     let ticks = '';
-    for (let i = 1; i < 8; i++) ticks += `<line x1="${136 + i * 11}" y1="84" x2="${136 + i * 11}" y2="100" stroke="#334155" stroke-width="1"/>`;
+    for (let i = 1; i <= 5; i++) ticks += `<line x1="${156 + i * 8}" y1="150" x2="${156 + i * 8}" y2="176" stroke="#334155" stroke-width="1"/>`;
 
     return `
-        <rect x="136" y="84" width="88" height="16" fill="#ffffff" stroke="#334155" stroke-width="1.4"/>
+        <rect x="156" y="150" width="48" height="26" fill="#ffffff" stroke="#334155" stroke-width="1.6"/>
         ${ticks}
-        ${torre('A', 40)}
-        ${torre('B', 224)}
-        <line x1="10" y1="170" x2="350" y2="170" stroke="#334155" stroke-width="1.5"/>
-        ${arbol(20)} ${arbol(34)} ${arbol(160)} ${arbol(200)} ${arbol(332)}
-        ${persona(176)} ${persona(186)} ${persona(344)}
+        ${torre('A', 26)}
+        ${torre('B', 204)}
+        <line x1="6" y1="350" x2="354" y2="350" stroke="#334155" stroke-width="1.6"/>
+        ${arbol(12)} ${arbol(166)} ${arbol(194)} ${arbol(347)}
+        ${persona(180)}
     `;
 }
 
-// Animación segura (respeta "reducir movimiento" del sistema)
+// ===== ANIMACIÓN Y VISTAS DEL DIRECTORIO =====
+const ZOOM_PUERTA = 9; // cuánto se acerca a la puerta
+
 function animarDirectorio(el, fotogramas, opciones) {
     if (!el || !el.animate) return Promise.resolve();
     const reducir = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const anim = el.animate(fotogramas, { ...opciones, duration: reducir ? 0 : opciones.duration });
+    const anim = el.animate(fotogramas, {
+        ...opciones,
+        duration: reducir ? 0 : opciones.duration,
+        delay: reducir ? 0 : (opciones.delay || 0)
+    });
     return anim.finished.catch(() => {});
 }
 
-// Qué vista mostrar según haya o no una torre elegida
-function dibujarDirectorio() {
-    if (window.torreDirectorioActiva) dibujarTiendasDirectorio();
-    else dibujarTorresDirectorio();
+// Transformación que lleva la puerta de la torre al centro de la escena
+function transformPuerta(svg, torre, escala) {
+    const W = svg.clientWidth, H = svg.clientHeight;
+    const cx = (torre === 'B' ? 269 : 91) / 360 * W;   // centro de la puerta (x)
+    const cy = 328 / 380 * H;                          // centro de la puerta (y)
+    return `translate(${W / 2 - escala * cx}px, ${H / 2 - escala * cy}px) scale(${escala})`;
 }
 
-// VISTA 1: solo las torres
-function dibujarTorresDirectorio() {
-    const contenedor = document.getElementById('runner-tiendas');
-    contenedor.innerHTML = `
-        <div class="pl-1">
-            <h2 class="text-[14px] font-bold text-slate-800">Directorio del campus</h2>
-            <p class="text-[11.5px] text-slate-400">Elige una torre para ver sus tiendas</p>
-        </div>
-        <div class="overflow-hidden bg-gradient-to-b from-slate-50 to-white rounded-3xl border border-slate-100 shadow-sm px-3 pt-6 pb-4">
-            <svg id="svg-torres-directorio" viewBox="0 0 360 180" class="w-full h-auto select-none" role="img" aria-label="Torres A y B del campus">
+// Escena con las dos torres
+function htmlEscenaDirectorio() {
+    return `
+        <div id="escena-directorio" style="grid-area:1/1" class="overflow-hidden bg-gradient-to-b from-sky-50 to-white rounded-3xl border border-slate-100 shadow-sm">
+            <div class="px-5 pt-4 pb-1">
+                <h2 class="text-[14px] font-bold text-slate-800">Directorio del campus</h2>
+                <p class="text-[11.5px] text-slate-400">Toca una torre para entrar</p>
+            </div>
+            <svg id="svg-torres-directorio" viewBox="0 0 360 380" class="w-full h-auto block select-none" style="-webkit-tap-highlight-color:transparent" role="img" aria-label="Torres A y B del campus">
                 ${svgTorresDirectorio(null)}
             </svg>
-            <p class="text-center text-[11.5px] text-slate-400 mt-3">Toca una torre para entrar</p>
-        </div>
-    `;
+        </div>`;
 }
 
-// VISTA 2: tiendas de la torre elegida
-function dibujarTiendasDirectorio() {
-    const contenedor = document.getElementById('runner-tiendas');
+// Lista de tiendas de una torre
+function htmlTiendasDirectorio(activa) {
     const tiendas = window._tiendasDirectorio || [];
-    const activa = window.torreDirectorioActiva;
     const esB = (t) => t.nombre.includes('(Torre B)');
     const lista = tiendas.filter(t => activa === 'B' ? esB(t) : !esB(t));
 
@@ -3198,8 +3205,8 @@ function dibujarTiendasDirectorio() {
 
     const n = lista.length;
 
-    contenedor.innerHTML = `
-        <section id="directorio-interior" class="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
+    return `
+        <section id="directorio-interior" style="grid-area:1/1" class="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden self-start">
             <div class="flex items-center gap-3 px-4 py-3 border-b border-slate-50">
                 <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-600 to-teal-500 text-white flex items-center justify-center font-display font-extrabold text-base">${activa}</div>
                 <div class="flex-1 min-w-0">
@@ -3215,58 +3222,88 @@ function dibujarTiendasDirectorio() {
             <div class="px-4 pt-4 pb-2">
                 ${filasPisos || '<p class="text-[12.5px] text-slate-400 text-center py-6">No hay tiendas en esta torre.</p>'}
             </div>
-        </section>
-    `;
+        </section>`;
 }
 
-// ENTRAR a una torre: zoom hacia ella y luego aparecen sus tiendas
+// Dibuja la vista que corresponda (sin animación)
+function dibujarDirectorio() {
+    const contenedor = document.getElementById('runner-tiendas');
+    window._animandoDirectorio = false;
+    contenedor.innerHTML = `
+        <div id="vista-directorio" class="grid">
+            ${window.torreDirectorioActiva ? htmlTiendasDirectorio(window.torreDirectorioActiva) : htmlEscenaDirectorio()}
+        </div>`;
+}
+
+// ENTRAR: zoom hacia la puerta y la lista aparece mezclándose desde dentro
 window.seleccionarTorreDirectorio = async function (torre) {
     if (window._animandoDirectorio) return;
-    window._animandoDirectorio = true;
-
+    const vista = document.getElementById('vista-directorio');
+    const escena = document.getElementById('escena-directorio');
     const svg = document.getElementById('svg-torres-directorio');
-    if (svg) {
-        // La torre tocada se ilumina antes del acercamiento
-        const rect = svg.querySelector(`[data-torre="${torre}"] rect`);
-        if (rect) { rect.setAttribute('fill', '#d1fae5'); rect.setAttribute('stroke', '#059669'); }
-
-        svg.style.transformOrigin = torre === 'A' ? '24% 53%' : '76% 53%';
-        await animarDirectorio(svg, [
-            { transform: 'scale(1)',   opacity: 1 },
-            { transform: 'scale(2.6)', opacity: 1, offset: 0.6 },
-            { transform: 'scale(4)',   opacity: 0 }
-        ], { duration: 650, easing: 'cubic-bezier(0.6, 0, 0.9, 0.4)', fill: 'forwards' });
-    }
-
+    if (!vista || !escena || !svg) return;
+    window._animandoDirectorio = true;
     window.torreDirectorioActiva = torre;
-    dibujarTiendasDirectorio();
 
-    await animarDirectorio(document.getElementById('directorio-interior'), [
-        { opacity: 0, transform: 'scale(1.15)' },
-        { opacity: 1, transform: 'scale(1)' }
-    ], { duration: 450, easing: 'ease-out' });
+    // Se ilumina la torre y su puerta
+    const g = svg.querySelector(`[data-torre="${torre}"]`);
+    g.querySelector('.cuerpo').setAttribute('fill', '#d1fae5');
+    g.querySelector('.cuerpo').setAttribute('stroke', '#059669');
+    g.querySelector('.puerta').setAttribute('fill', '#059669');
 
+    // La lista ya está debajo, lista para mezclarse
+    vista.insertAdjacentHTML('beforeend', htmlTiendasDirectorio(torre));
+    const interior = document.getElementById('directorio-interior');
+
+    svg.style.transformOrigin = '0 0';
+    await Promise.all([
+        animarDirectorio(svg, [
+            { transform: 'translate(0px, 0px) scale(1)' },
+            { transform: transformPuerta(svg, torre, ZOOM_PUERTA) }
+        ], { duration: 900, easing: 'cubic-bezier(0.65, 0, 0.35, 1)', fill: 'forwards' }),
+        animarDirectorio(escena, [
+            { opacity: 1 }, { opacity: 1, offset: 0.65 }, { opacity: 0 }
+        ], { duration: 900, fill: 'forwards' }),
+        animarDirectorio(interior, [
+            { opacity: 0, transform: 'scale(0.92)' },
+            { opacity: 1, transform: 'scale(1)' }
+        ], { duration: 450, delay: 480, easing: 'ease-out', fill: 'both' })
+    ]);
+
+    escena.remove();
     window._animandoDirectorio = false;
 };
 
-// SALIR de la torre: vuelve a las dos torres con el zoom inverso
+// SALIR: la lista se desvanece y la cámara se aleja de la puerta
 window.volverATorresDirectorio = async function () {
     if (window._animandoDirectorio) return;
+    const vista = document.getElementById('vista-directorio');
+    const interior = document.getElementById('directorio-interior');
+    if (!vista || !interior) return;
     window._animandoDirectorio = true;
 
     const previa = window.torreDirectorioActiva;
     window.torreDirectorioActiva = null;
-    dibujarTorresDirectorio();
 
+    vista.insertAdjacentHTML('afterbegin', htmlEscenaDirectorio());
+    const escena = document.getElementById('escena-directorio');
     const svg = document.getElementById('svg-torres-directorio');
-    if (svg) {
-        svg.style.transformOrigin = previa === 'B' ? '76% 53%' : '24% 53%';
-        await animarDirectorio(svg, [
-            { transform: 'scale(3)', opacity: 0 },
-            { transform: 'scale(1)', opacity: 1 }
-        ], { duration: 500, easing: 'ease-out' });
-    }
+    svg.style.transformOrigin = '0 0';
 
+    await Promise.all([
+        animarDirectorio(interior, [
+            { opacity: 1, transform: 'scale(1)' },
+            { opacity: 0, transform: 'scale(0.92)' }
+        ], { duration: 350, easing: 'ease-in', fill: 'forwards' }),
+        animarDirectorio(escena, [{ opacity: 0 }, { opacity: 1 }],
+            { duration: 400, fill: 'both' }),
+        animarDirectorio(svg, [
+            { transform: transformPuerta(svg, previa, ZOOM_PUERTA) },
+            { transform: 'translate(0px, 0px) scale(1)' }
+        ], { duration: 750, easing: 'cubic-bezier(0.22, 0.61, 0.36, 1)', fill: 'both' })
+    ]);
+
+    interior.remove();
     window._animandoDirectorio = false;
 };
 
@@ -3274,7 +3311,11 @@ async function cargarDirectorioTiendas() {
     const contenedor = document.getElementById('runner-tiendas');
 
     // Si ya se cargaron, no se vuelve a pedir al servidor
-    if (window._tiendasDirectorio) return;
+    if (window._tiendasDirectorio) {
+        window.torreDirectorioActiva = null;
+        dibujarDirectorio();
+        return;
+    }
 
     try {
         const respuesta = await fetch('/api/tiendas', { headers: { 'ngrok-skip-browser-warning': 'true' } });
