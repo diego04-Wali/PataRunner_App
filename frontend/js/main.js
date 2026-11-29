@@ -2,8 +2,9 @@
 
 const API_URL = 'https://patarunner-app.onrender.com';
 const originalFetch = window.fetch.bind(window);
+let sesionExpiradaMostrada = false;
 
-window.fetch = function(url, config = {}) {
+window.fetch = async function(url, config = {}) {
     // 1. Normalizar URL a Render
     if (url && typeof url === 'string' && url.startsWith('/')) {
         url = API_URL + url;
@@ -17,7 +18,6 @@ window.fetch = function(url, config = {}) {
     if (token) {
         config.headers = config.headers || {};
         
-        // Si headers es una instancia de Headers de JS o un objeto literal
         if (config.headers instanceof Headers) {
             if (!config.headers.has('Authorization')) {
                 config.headers.append('Authorization', `Bearer ${token}`);
@@ -27,7 +27,29 @@ window.fetch = function(url, config = {}) {
         }
     }
 
-    return originalFetch(url, config);
+    const response = await originalFetch(url, config);
+
+    // 3. Cierre de sesión automático si el token caducó o es inválido (401/403)
+    const esRutaAuth = typeof url === 'string' && url.includes('/api/auth/');
+    if ((response.status === 401 || response.status === 403) && token && !esRutaAuth && !sesionExpiradaMostrada) {
+        sesionExpiradaMostrada = true;
+        sessionStorage.clear();
+        localStorage.clear();
+
+        if (typeof Swal !== 'undefined') {
+            await Swal.fire({
+                title: 'Sesión expirada',
+                text: 'Tu sesión ha caducado por seguridad. Vuelve a iniciar sesión.',
+                icon: 'warning',
+                confirmButtonColor: '#2563eb',
+                confirmButtonText: 'Iniciar sesión',
+                allowOutsideClick: false
+            });
+        }
+        window.location.reload();
+    }
+
+    return response;
 };
   lucide.createIcons();
 
@@ -1624,7 +1646,6 @@ async function cargarEntregasActivas() {
             <button onclick="marcarEntregado(${pedido.id_pedido})" class="flex-1 py-2.5 rounded-xl bg-emerald-600 text-white text-[13px] font-semibold hover:bg-emerald-700 transition-colors">
                 Entregado
             </button>
-        </div>
         </div>
         <button onclick="anularPedido(${pedido.id_pedido})" class="w-full mt-3 py-2 rounded-lg border border-red-500 text-red-500 text-[13px] font-semibold hover:bg-red-50 transition-colors">
     Cancelar
@@ -6100,70 +6121,7 @@ async function cargarHistorialPedidos() {
 window.cargarHistorialPedidos = cargarHistorialPedidos;
 
 
-// ==========================================
-// RECUPERACIÓN DE CONTRASEÑA
-// ==========================================
-window.recuperarContrasenaModal = async function() {
-    const { value: correo, isConfirmed } = await Swal.fire({
-        title: 'Recuperar Contraseña',
-        text: 'Ingresa tu correo o código para enviarte las instrucciones de recuperación:',
-        input: 'text',
-        inputPlaceholder: 'Ej: mi_correo@gmail.com o U21227585',
-        showCancelButton: true,
-        confirmButtonColor: '#2563eb',
-        cancelButtonColor: '#64748b',
-        confirmButtonText: 'Enviar enlace',
-        cancelButtonText: 'Cancelar',
-        inputValidator: (value) => {
-            if (!value || !value.trim()) {
-                return 'Debes ingresar un correo o código válido.';
-            }
-        }
-    });
 
-    if (!isConfirmed || !correo) return;
-
-    try {
-        Swal.fire({
-            title: 'Enviando solicitud...',
-            text: 'Por favor espera un momento.',
-            allowOutsideClick: false,
-            didOpen: () => { Swal.showLoading(); }
-        });
-
-        const respuesta = await fetch('/api/auth/recuperar-password', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ correo: correo.trim() })
-        });
-
-        const data = await respuesta.json();
-
-        if (respuesta.ok) {
-            Swal.fire({
-                title: '¡Correo enviado!',
-                text: data.mensaje || 'Se han enviado las instrucciones a tu correo.',
-                icon: 'success',
-                confirmButtonColor: '#2563eb'
-            });
-        } else {
-            Swal.fire({
-                title: 'Atención',
-                text: data.error || 'No se encontró una cuenta vinculada a este usuario.',
-                icon: 'warning',
-                confirmButtonColor: '#2563eb'
-            });
-        }
-    } catch (error) {
-        console.error("Error al solicitar recuperación:", error);
-        Swal.fire({
-            title: 'Error de conexión',
-            text: 'Ocurrió un problema de red al procesar tu solicitud.',
-            icon: 'error',
-            confirmButtonColor: '#2563eb'
-        });
-    }
-};
 // ==========================================
 // RECUPERACIÓN DE CONTRASEÑA
 // ==========================================

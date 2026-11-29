@@ -13,7 +13,7 @@ export const obtenerHistorialCliente = async (req, res) => {
 
 export const crearPedido = async (req, res) => {
     try {
-        const idPedido = await crearPedidoDB(req.body);
+        const idPedido = await crearPedidoDB({ ...req.body, id_cliente: req.user.id_usuario });
         res.status(201).json({ ok: true, id_pedido: idPedido, mensaje: 'Pedido registrado exitosamente' });
     } catch (error) {
         console.error('Error al registrar pedido:', error.message);

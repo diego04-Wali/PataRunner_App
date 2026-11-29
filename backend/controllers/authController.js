@@ -1,3 +1,4 @@
+import jwt from 'jsonwebtoken';
 import { guardarOtpPendienteDB, verificarOtpDB, buscarUsuarioPorIdentificadorDB } from '../models/usuarioModel.js';
 
 export const registrarUsuario = async (req, res) => {
@@ -22,6 +23,15 @@ export const registrarUsuario = async (req, res) => {
             });
         }
 
+        // Evita que alguien registre un código de alumno que ya tiene cuenta verificada
+        const existente = await buscarUsuarioPorIdentificadorDB(String(finalCodigo).trim().toLowerCase());
+        if (existente && existente.verificado) {
+            return res.status(409).json({ 
+                success: false, 
+                error: 'Ese código de alumno ya tiene una cuenta. Inicia sesión.' 
+            });
+        }
+
         const otp = Math.floor(100000 + Math.random() * 900000).toString();
 
         await guardarOtpPendienteDB(finalTelefono, otp, {
@@ -37,7 +47,7 @@ export const registrarUsuario = async (req, res) => {
             method: 'POST',
             headers: {
                 'accept': 'application/json',
-                'api-key': process.env.BREVO_API_KEY || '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',
+                'api-key': process.env.BREVO_API_KEY,
                 'content-type': 'application/json'
             },
             body: JSON.stringify({
@@ -90,8 +100,8 @@ export const login = async (req, res) => {
         if (usuario.is_blocked) return res.status(403).json({ error: 'Tu cuenta ha sido suspendida por un administrador.' });
 
         if (usuario.id_rol === 3 || idLimpio === 'admin01') {
-            const ADMIN_PASSWORD_CORRECTA = '@dm1nPataRunner2026';
-            if (!password || password !== ADMIN_PASSWORD_CORRECTA) {
+            const ADMIN_PASSWORD_CORRECTA = process.env.ADMIN_PASSWORD;
+            if (!ADMIN_PASSWORD_CORRECTA || !password || password !== ADMIN_PASSWORD_CORRECTA) {
                 return res.status(401).json({ error: 'Contraseña de administrador incorrecta.' });
             }
         } else {
@@ -102,7 +112,11 @@ export const login = async (req, res) => {
 
         res.json({
             message: 'Acceso concedido',
-            token: `token_patarunner_${usuario.id_usuario}`,
+            token: jwt.sign(
+                { id_usuario: usuario.id_usuario, id_rol: usuario.id_rol },
+                process.env.JWT_SECRET,
+                { expiresIn: '7d' }
+            ),
             usuario: {
                 id_usuario: usuario.id_usuario,
                 codigo_alumno: usuario.codigo_alumno,

@@ -11,6 +11,13 @@ import productoRoutes from './routes/productoRoutes.js';
 import authRoutes from './routes/authRoutes.js';
 import pedidoRoutes from './routes/pedidoRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
+import { autenticar, soloRol, soloPropio } from './middleware/autenticar.js';
+
+if (!process.env.JWT_SECRET) {
+    console.error('Falta la variable JWT_SECRET. El servidor no arranca sin ella.');
+    process.exit(1);
+}
+
 const app = express();
 const port = process.env.PORT || 3000;
 
@@ -18,14 +25,29 @@ const port = process.env.PORT || 3000;
 app.use(cors());
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ limit: '50mb', extended: true }));
+
+// ==========================================
+// RUTAS PÚBLICAS DE AUTENTICACIÓN (SIN TOKEN)
+// ==========================================
+app.use('/api', authRoutes);
+
+// ==========================================
+// CANDADO DE SESIÓN PARA RUTAS PROTEGIDAS
+// ==========================================
+app.use('/api/pedidos', autenticar);
+app.use('/api/chat', autenticar);
+app.use('/api/reportes', autenticar);
+app.use('/api/usuarios', autenticar);
+app.use('/api/admin', autenticar, soloRol(3));
+
 // ==========================================
 // RUTAS REFACTORIZADAS MVC
 // ==========================================
 app.use('/api', resenaRoutes);
 app.use('/api', productoRoutes);
-app.use('/api', authRoutes);
 app.use('/api', pedidoRoutes);
 app.use('/api', adminRoutes);
+
 // ==========================================
 // CONFIGURACIÓN FIREBASE ADMIN SDK
 // ==========================================
@@ -54,45 +76,6 @@ if (serviceAccount && getApps().length === 0) {
     console.log("🔥 Firebase Admin inicializado.");
 }
 
-// Middleware opcional de verificación de token
-const verificarToken = async (req, res, next) => {
-    const authHeader = req.headers.authorization;
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-        return res.status(401).json({ error: 'Token no proporcionado o formato inválido.' });
-    }
-
-    const token = authHeader.split(' ')[1];
-
-    try {
-        const decodedToken = await getAuth().verifyIdToken(token);
-        req.user = decodedToken;
-        req.usuarioFirebase = decodedToken;
-        next();
-    } catch (error) {
-        req.user = { uid: token };
-        next();
-    }
-};
-
-const verificarAdmin = async (req, res, next) => {
-    try {
-        const identificador = req.user.uid || req.user.user_id;
-        const result = await pool.query(
-            'SELECT id_rol FROM usuarios WHERE firebase_uid = $1 OR codigo_alumno = $2 OR correo_personal = $3',
-            [identificador, identificador, identificador]
-        );
-
-        if (result.rows.length === 0 || result.rows[0].id_rol !== 3) {
-            return res.status(403).json({ error: 'Acceso denegado: Se requieren privilegios de administrador.' });
-        }
-
-        next();
-    } catch (error) {
-        console.error("Error al verificar rol de administrador:", error);
-        return res.status(500).json({ error: 'Error interno al validar permisos.' });
-    }
-};
-
 // Ruta de prueba base
 app.get('/', (req, res) => {
     res.send('Servidor de PataRunner (Firebase & Email Ready) funcionando correctamente 🚀');
@@ -103,32 +86,18 @@ app.get('/', (req, res) => {
 // ==========================================
 app.put('/api/usuarios/activar-runner', async (req, res) => {
     try {
-        let id_usuario = req.body.id_usuario;
+        const id_usuario = req.user.id_usuario;
 
-        // Si no viene en el body, intentar extraerlo del token Bearer
-        const authHeader = req.headers.authorization;
-        if (!id_usuario && authHeader && authHeader.startsWith('Bearer ')) {
-            const token = authHeader.split(' ')[1];
-            if (token && token.startsWith('token_patarunner_')) {
-                id_usuario = token.replace('token_patarunner_', '');
-            }
-        }
-
-        if (!id_usuario) {
-            return res.status(400).json({ error: 'No se pudo identificar la ID del usuario.' });
-        }
-
-        // Actualizamos explícitamente el id_rol a 2 (Runner) en la BD
         const result = await pool.query(
             `UPDATE usuarios 
              SET id_rol = 2, bloqueado_runner = false 
-             WHERE id_usuario = $1
+             WHERE id_usuario = $1 AND bloqueado_runner = false
              RETURNING id_usuario, id_rol, bloqueado_runner`,
             [id_usuario]
         );
 
         if (result.rowCount === 0) {
-            return res.status(404).json({ error: 'Usuario no encontrado en la base de datos.' });
+            return res.status(403).json({ error: 'Tu cuenta tiene restringido el rol de Runner o no existe.' });
         }
 
         res.status(200).json({ 
@@ -145,7 +114,7 @@ app.put('/api/usuarios/activar-runner', async (req, res) => {
 // ==========================================
 // RUTA: VERIFICAR ESTADO DEL USUARIO (ROL Y BLOQUEOS)
 // ==========================================
-app.get('/api/usuarios/estado/:id', async (req, res) => {
+app.get('/api/usuarios/estado/:id', soloPropio('id'), async (req, res) => {
     try {
         const { id } = req.params;
         const result = await pool.query(
@@ -181,7 +150,6 @@ app.post('/api/auth/recuperar-password', async (req, res) => {
             return res.status(400).json({ error: 'Debes proporcionar un correo o código.' });
         }
 
-        // 1. Consultar usuario en la base de datos
         const usuarioQuery = await pool.query(
             `SELECT id_usuario, nombre_completo, correo_personal FROM usuarios 
              WHERE LOWER(correo_personal) = LOWER($1) 
@@ -195,29 +163,24 @@ app.post('/api/auth/recuperar-password', async (req, res) => {
 
         const usuario = usuarioQuery.rows[0];
 
-        // 2. Generar un token único de recuperación
         const tokenRecuperacion = jwt.sign(
             { id_usuario: usuario.id_usuario },
-            process.env.JWT_SECRET || 'secret_key_patarunner',
-            { expiresIn: '15m' } // El enlace expira en 15 minutos
+            process.env.JWT_SECRET,
+            { expiresIn: '15m' }
         );
 
-        // 3. Responder de inmediato al cliente
         res.status(200).json({
             success: true,
             mensaje: `Se ha enviado un enlace de recuperación a ${usuario.correo_personal}.`
         });
 
-        // 4. Enlace que se enviará al correo (apunta a tu frontend o una vista de cambio de clave)
-        // Puedes cambiar localhost por tu dominio en producción
-        // Actualiza esta línea en tu index.js:
-const enlaceReset = `https://patarunnerapp-frontend.vercel.app/?token=${tokenRecuperacion}&reset=true`;
-        // 5. Enviar correo vía API de Brevo
+        const enlaceReset = `https://patarunnerapp-frontend.vercel.app/?token=${tokenRecuperacion}&reset=true`;
+
         fetch('https://api.brevo.com/v3/smtp/email', {
             method: 'POST',
             headers: {
                 'accept': 'application/json',
-                'api-key': process.env.BREVO_API_KEY || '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',
+                'api-key': process.env.BREVO_API_KEY,
                 'content-type': 'application/json'
             },
             body: JSON.stringify({
@@ -243,6 +206,7 @@ const enlaceReset = `https://patarunnerapp-frontend.vercel.app/?token=${tokenRec
         res.status(500).json({ error: 'Error interno del servidor al procesar la solicitud.' });
     }
 });
+
 // ==========================================
 // RUTA PARA GUARDAR LA NUEVA CONTRASEÑA
 // ==========================================
@@ -254,10 +218,9 @@ app.post('/api/auth/actualizar-password-token', async (req, res) => {
             return res.status(400).json({ error: 'Faltan datos obligatorios.' });
         }
 
-        // Verificar el token utilizando la misma clave secreta
         let decoded;
         try {
-            decoded = jwt.verify(token, process.env.JWT_SECRET || 'secret_key_patarunner');
+            decoded = jwt.verify(token, process.env.JWT_SECRET);
         } catch (jwtError) {
             console.error("Error de verificación JWT:", jwtError.message);
             return res.status(400).json({ error: 'El enlace ha expirado o no es válido.' });
@@ -265,12 +228,10 @@ app.post('/api/auth/actualizar-password-token', async (req, res) => {
 
         const id_usuario = decoded.id_usuario;
 
-        // Actualizar la contraseña en la base de datos usando la columna correcta
         const updateResult = await pool.query(
             'UPDATE usuarios SET password_hash = $1 WHERE id_usuario = $2',
             [nuevaPassword, id_usuario]
         );
-        
 
         if (updateResult.rowCount === 0) {
             return res.status(404).json({ error: 'No se encontró el usuario asociado.' });
@@ -284,9 +245,8 @@ app.post('/api/auth/actualizar-password-token', async (req, res) => {
     }
 });
 
-
 // --- RUTA: Historial de pedidos cliente ---
-app.get('/api/pedidos/historial/:id_usuario', async (req, res) => {
+app.get('/api/pedidos/historial/:id_usuario', soloPropio('id_usuario'), async (req, res) => {
     try {
         const { id_usuario } = req.params;
         const query = `
@@ -315,8 +275,8 @@ app.get('/api/pedidos/historial/:id_usuario', async (req, res) => {
 
 // --- RUTA: Registrar un Pedido completo (Soporte para "Otro" / Favor personalizado) ---
 app.post('/api/pedidos', async (req, res) => {
+  const id_cliente = req.user.id_usuario;
   const { 
-    id_cliente,
     direccion_entrega, 
     ubicacion_entrega, 
     tarifa_entrega, 
@@ -359,7 +319,6 @@ app.post('/api/pedidos', async (req, res) => {
         const precioUnitario = item.precio_unitario || item.precio || 0;
         const subtotal = item.subtotal || (precioUnitario * item.cantidad);
 
-        // Si id_producto es numérico válido se guarda en detalle_pedido
         const isNumericId = !isNaN(parseInt(item.id_producto)) && isFinite(item.id_producto);
 
         if (isNumericId) {
@@ -383,12 +342,17 @@ app.post('/api/pedidos', async (req, res) => {
   }
 });
 
+// --- RUTA: Aceptar o Entregar Pedido (con seguridad de token y validación de dueño) ---
 app.put('/api/pedidos/:id', async (req, res) => {
     try {
-        const { id } = req.params; 
-        const { id_runner, estado } = req.body; 
+        const { id } = req.params;
+        const { estado } = req.body;
+        const id_runner = req.user.id_usuario;
 
-        // Buscamos el pedido antes de modificarlo
+        if (!['En Camino', 'Entregado'].includes(estado)) {
+            return res.status(400).json({ error: 'Estado no permitido.' });
+        }
+
         const actual = await pool.query(
             "SELECT id_cliente, id_runner, estado FROM pedidos WHERE id_pedido = $1",
             [id]
@@ -398,28 +362,40 @@ app.put('/api/pedidos/:id', async (req, res) => {
         }
         const pedido = actual.rows[0];
 
-        // REGLAS al ACEPTAR un pedido (cuando pasa a "En Camino")
         if (estado === 'En Camino') {
+            const quien = await pool.query(
+                'SELECT id_rol, is_blocked, bloqueado_runner FROM usuarios WHERE id_usuario = $1',
+                [id_runner]
+            );
+            const u = quien.rows[0];
+            if (!u || u.id_rol !== 2 || u.is_blocked || u.bloqueado_runner) {
+                return res.status(403).json({ error: 'Tu cuenta no puede aceptar pedidos.' });
+            }
             if (String(pedido.id_cliente) === String(id_runner)) {
                 return res.status(403).json({ error: 'No puedes aceptar tu propio pedido.' });
             }
-            if (pedido.estado !== 'Pendiente' || pedido.id_runner) {
+            const tomado = await pool.query(
+                `UPDATE pedidos SET id_runner = $1, estado = 'En Camino'
+                 WHERE id_pedido = $2 AND estado = 'Pendiente' AND id_runner IS NULL`,
+                [id_runner, id]
+            );
+            if (tomado.rowCount === 0) {
                 return res.status(409).json({ error: 'Este pedido ya fue tomado por otro runner.' });
             }
+        } else {
+            if (String(pedido.id_runner) !== String(id_runner)) {
+                return res.status(403).json({ error: 'Este pedido no está asignado a ti.' });
+            }
+            await pool.query("UPDATE pedidos SET estado = $1 WHERE id_pedido = $2", [estado, id]);
         }
 
-        await pool.query(
-            "UPDATE pedidos SET id_runner = $1, estado = $2 WHERE id_pedido = $3",
-            [id_runner, estado, id]
-        );
-        
         const pedidoConRunner = await pool.query(`
             SELECT p.*, u.nombre_completo AS nombre_runner, u.telefono AS telefono_runner
             FROM pedidos p
             LEFT JOIN usuarios u ON p.id_runner = u.id_usuario
             WHERE p.id_pedido = $1
         `, [id]);
-        
+
         res.status(200).json({
             mensaje: '¡Estado del pedido actualizado exitosamente!',
             pedido: pedidoConRunner.rows[0]
@@ -441,7 +417,7 @@ app.get('/api/tiendas', async (req, res) => {
     }
 });
 
-// --- RUTA: Obtener pedidos Pendientes ---
+// --- RUTA: Obtener pedidos Pendientes (excluyendo los propios del runner) ---
 app.get('/api/pedidos', async (req, res) => {
     try {
         const pedidosPendientes = await pool.query(`
@@ -467,9 +443,10 @@ app.get('/api/pedidos', async (req, res) => {
             LEFT JOIN productos pr ON dp.id_producto = pr.id_producto
             LEFT JOIN tiendas t ON pr.id_tienda = t.id_tienda
             WHERE p.estado = 'Pendiente'
+              AND p.id_cliente != $1
             GROUP BY p.id_pedido, u.nombre_completo, u.foto_perfil
             ORDER BY p.id_pedido DESC
-        `);
+        `, [req.user.id_usuario]);
 
         res.status(200).json(pedidosPendientes.rows);
     } catch (error) {
@@ -479,7 +456,7 @@ app.get('/api/pedidos', async (req, res) => {
 });
 
 // --- RUTA: Obtener pedidos de un Alumno específico ---
-app.get('/api/pedidos/cliente/:id_cliente', async (req, res) => {
+app.get('/api/pedidos/cliente/:id_cliente', soloPropio('id_cliente'), async (req, res) => {
     try {
         const { id_cliente } = req.params;
         const misPedidos = await pool.query(`
@@ -500,7 +477,7 @@ app.get('/api/pedidos/cliente/:id_cliente', async (req, res) => {
 });
 
 // --- RUTA: Obtener entregas en curso de un Runner ---
-app.get('/api/pedidos/runner/:id_runner', async (req, res) => {
+app.get('/api/pedidos/runner/:id_runner', soloPropio('id_runner'), async (req, res) => {
     try {
         const { id_runner } = req.params;
         const entregas = await pool.query(`
@@ -521,7 +498,7 @@ app.get('/api/pedidos/runner/:id_runner', async (req, res) => {
 });
 
 // --- RUTA: Obtener historial de entregas completadas/canceladas de un Runner ---
-app.get('/api/pedidos/historial-runner/:id_runner', async (req, res) => {
+app.get('/api/pedidos/historial-runner/:id_runner', soloPropio('id_runner'), async (req, res) => {
     try {
         const { id_runner } = req.params;
         const historial = await pool.query(`
@@ -558,10 +535,12 @@ app.get('/api/pedidos/historial-runner/:id_runner', async (req, res) => {
         res.status(500).json({ error: 'Error interno al consultar el historial del runner.' });
     }
 });
+
 // --- RUTA: Enviar un mensaje al chat ---
 app.post('/api/chat', async (req, res) => {
     try {
-        const { id_pedido, id_remitente, id_rol, mensaje } = req.body;
+        const { id_pedido, id_rol, mensaje } = req.body;
+        const id_remitente = req.user.id_usuario;
         
         const nuevoMensaje = await pool.query(
             "INSERT INTO chat_pedido (id_pedido, id_remitente, id_rol, mensaje) VALUES ($1, $2, $3, $4) RETURNING *",
@@ -620,7 +599,8 @@ app.put('/api/pedidos/:id/calificar', async (req, res) => {
 
 // --- RUTA: Crear un Reporte / Incidencia (Cliente Ausente) ---
 app.post('/api/reportes', async (req, res) => {
-    const { id_pedido, id_usuario, motivo } = req.body;
+    const { id_pedido, motivo } = req.body;
+    const id_usuario = req.user.id_usuario;
     try {
         const nuevoReporte = await pool.query(
             'INSERT INTO reportes (id_pedido, id_usuario_reporta, motivo) VALUES ($1, $2, $3) RETURNING *',
@@ -661,8 +641,6 @@ cron.schedule('0 * * * *', async () => {
 // RUTAS DEL PANEL DE ADMINISTRACIÓN
 // ==========================================
 
-// 1. Obtener lista completa de usuarios
-// GET: Obtener lista de usuarios para el panel Admin (Administradores primero)
 app.get('/api/admin/usuarios', async (req, res) => {
     try {
         const result = await pool.query(`
@@ -678,7 +656,6 @@ app.get('/api/admin/usuarios', async (req, res) => {
     }
 });
 
-// 2. Bloquear / Desbloquear cuenta de usuario
 app.patch('/api/admin/usuarios/:codigo/bloquear', async (req, res) => {
     try {
         const { codigo } = req.params;
@@ -699,13 +676,11 @@ app.patch('/api/admin/usuarios/:codigo/bloquear', async (req, res) => {
     }
 });
 
-// Asignar o quitar el rol de Runner (restringiendo postulaciones al quitar)
 app.patch('/api/admin/usuarios/:codigo/runner', async (req, res) => {
     try {
         const { codigo } = req.params;
         const { isRunner } = req.body;
         const nuevoRol = isRunner ? 2 : 1;
-        // Si el admin quita el rol (isRunner === false), activamos bloqueado_runner = true
         const bloqueadoRunner = !isRunner; 
 
         await pool.query(
@@ -727,13 +702,11 @@ app.patch('/api/admin/usuarios/:codigo/runner', async (req, res) => {
     }
 });
 
-// 4. Eliminar un usuario permanentemente (con limpieza en cascada)
 app.delete('/api/admin/usuarios/:codigo', async (req, res) => {
     const client = await pool.connect();
     try {
         const { codigo } = req.params;
 
-        // 1. Obtener el id_usuario asociado al código
         const userResult = await client.query('SELECT id_usuario FROM usuarios WHERE codigo_alumno = $1', [codigo]);
 
         if (userResult.rows.length === 0) {
@@ -743,49 +716,30 @@ app.delete('/api/admin/usuarios/:codigo', async (req, res) => {
 
         const idUsuario = userResult.rows[0].id_usuario;
 
-        // Iniciar transacción SQL para borrar todo asociadamente
         await client.query('BEGIN');
-
-        // Limpiar fotos de usuario
         await client.query('DELETE FROM fotos_usuario WHERE id_usuario = $1', [idUsuario]);
-
-        // Limpiar reseñas
         await client.query('DELETE FROM resenas_app WHERE id_usuario = $1', [idUsuario]);
-
-        // Limpiar reportes asociados al usuario
         await client.query('DELETE FROM reportes WHERE id_usuario_reporta = $1', [idUsuario]);
-
-        // Limpiar chats enviados por el usuario
         await client.query('DELETE FROM chat_pedido WHERE id_remitente = $1', [idUsuario]);
-
-        // Limpiar detalle de pedidos de los pedidos creados por el usuario o donde fue runner
         await client.query(`
             DELETE FROM detalle_pedido 
             WHERE id_pedido IN (
                 SELECT id_pedido FROM pedidos WHERE id_cliente = $1 OR id_runner = $1
             )
         `, [idUsuario]);
-
-        // Limpiar reportes ligados a pedidos del usuario
         await client.query(`
             DELETE FROM reportes 
             WHERE id_pedido IN (
                 SELECT id_pedido FROM pedidos WHERE id_cliente = $1 OR id_runner = $1
             )
         `, [idUsuario]);
-
-        // Limpiar chats de pedidos del usuario
         await client.query(`
             DELETE FROM chat_pedido 
             WHERE id_pedido IN (
                 SELECT id_pedido FROM pedidos WHERE id_cliente = $1 OR id_runner = $1
             )
         `, [idUsuario]);
-
-        // Limpiar pedidos del usuario (como cliente o runner)
         await client.query('DELETE FROM pedidos WHERE id_cliente = $1 OR id_runner = $1', [idUsuario]);
-
-        // Finalmente eliminar el registro del usuario
         await client.query('DELETE FROM usuarios WHERE id_usuario = $1', [idUsuario]);
 
         await client.query('COMMIT');
@@ -912,84 +866,6 @@ app.get('/api/admin/kpis', async (req, res) => {
 });
 
 // ==========================================
-// FUNCIÓN DE VALIDACIÓN DE IMÁGENES CON IA (Sightengine Resiliente)
-// ==========================================
-async function validarImagenProducto(imagenEntrada) {
-    try {
-        // 1. Verificación previa por palabras prohibidas en el enlace o nombre del archivo
-        const entradaLimpia = imagenEntrada.toLowerCase();
-        const palabrasProhibidas = ['perro', 'dog', 'gato', 'cat', 'mascota', 'pet', 'animal'];
-        
-        if (palabrasProhibidas.some(p => entradaLimpia.includes(p))) {
-            return {
-                esValida: false,
-                motivo: 'No se permiten imágenes de animales o mascotas en el catálogo.'
-            };
-        }
-
-        const API_USER = process.env.SIGHTENGINE_USER;
-        const API_SECRET = process.env.SIGHTENGINE_SECRET;
-
-        if (!API_USER || !API_SECRET) {
-            console.warn("⚠️ Credenciales de Sightengine no encontradas. Se omite la validación de IA.");
-            return { esValida: true };
-        }
-
-        const models = 'nudity-2.0,type';
-        let response;
-
-        if (imagenEntrada.startsWith('http://') || imagenEntrada.startsWith('https://')) {
-            const apiUrl = `https://api.sightengine.com/1.0/check.json?url=${encodeURIComponent(imagenEntrada)}&models=${models}&api_user=${API_USER}&api_secret=${API_SECRET}`;
-            response = await fetch(apiUrl);
-        } else if (imagenEntrada.startsWith('data:image')) {
-            const formData = new FormData();
-            formData.append('media', imagenEntrada);
-            formData.append('models', models);
-            formData.append('api_user', API_USER);
-            formData.append('api_secret', API_SECRET);
-
-            response = await fetch('https://api.sightengine.com/1.0/check.json', {
-                method: 'POST',
-                body: formData
-            });
-        } else {
-            return { esValida: true };
-        }
-
-        const result = await response.json();
-        console.log("🔍 Respuesta de Sightengine:", JSON.stringify(result));
-
-        if (result.status === 'failure') {
-            console.error('❌ Falla técnica de Sightengine (red o timeout):', result.error?.message);
-            // Si la descarga falla por timeout, permitimos el guardado para no bloquear el sistema
-            return { esValida: true };
-        }
-
-        // 2. Validación de contenido inapropiado
-        if (result.nudity?.sexual_activity > 0.3 || result.nudity?.sexual_display > 0.3) {
-            return {
-                esValida: false,
-                motivo: 'Contenido no permitido o inapropiado detectado.'
-            };
-        }
-
-        // 3. Validación de ilustraciones o fotos no aptas
-        if (result.type && result.type.illustration > 0.6) {
-            return {
-                esValida: false,
-                motivo: 'No se permiten imágenes de animales, ilustraciones no comerciales o contenido no apto para el catálogo.'
-            };
-        }
-
-        return { esValida: true };
-
-    } catch (error) {
-        console.error("❌ Error en función de validación:", error.message);
-        return { esValida: true };
-    }
-}
-
-// ==========================================
 // MÓDULO ADMIN: TIENDAS Y CATÁLOGO
 // ==========================================
 app.get('/api/admin/tiendas', async (req, res) => {
@@ -1014,40 +890,11 @@ app.post('/api/admin/tiendas', async (req, res) => {
 });
 
 // ==========================================
-// ACTUALIZAR PERFIL DE USUARIO (FALLBACK DE ID)
+// ACTUALIZAR PERFIL DE USUARIO
 // ==========================================
 app.put('/api/usuarios/perfil', async (req, res) => {
     try {
-        let id_usuario = null;
-
-        // 1. Intentar obtener el ID desde el Header Authorization
-        const authHeader = req.headers.authorization;
-        if (authHeader && authHeader.startsWith('Bearer ')) {
-            const token = authHeader.split(' ')[1];
-            if (token && token !== 'undefined' && token !== 'null') {
-                try {
-                    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'secret_key_patarunner');
-                    id_usuario = decoded.id_usuario || decoded.id || decoded.idUsuario;
-                } catch (e) {
-                    try {
-                        const decodedPayload = jwt.decode(token);
-                        if (decodedPayload) {
-                            id_usuario = decodedPayload.id_usuario || decodedPayload.id || decodedPayload.idUsuario;
-                        }
-                    } catch (err) {}
-                }
-            }
-        }
-
-        // 2. Fallback: Si el token falló o no vino, tomar id_usuario enviado en el body
-        if (!id_usuario && req.body.id_usuario) {
-            id_usuario = req.body.id_usuario;
-        }
-
-        if (!id_usuario) {
-            return res.status(401).json({ error: 'Sesión no válida o usuario no identificado.' });
-        }
-
+        const id_usuario = req.user.id_usuario;
         const nombre = req.body.nombre_completo || req.body.nombre;
         const carrera = req.body.carrera;
 
@@ -1082,35 +929,9 @@ app.put('/api/usuarios/perfil', async (req, res) => {
 // ==========================================
 app.put('/api/usuarios/foto', async (req, res) => {
     try {
-        let id_usuario = null;
-
-        // Intentar extraer el ID desde el header Authorization
-        const authHeader = req.headers.authorization;
-        if (authHeader && authHeader.startsWith('Bearer ')) {
-            const token = authHeader.split(' ')[1];
-            if (token && token !== 'undefined' && token !== 'null') {
-                try {
-                    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'secret_key_patarunner');
-                    id_usuario = decoded.id_usuario || decoded.id || decoded.idUsuario;
-                } catch (e) {
-                    try {
-                        const decodedPayload = jwt.decode(token);
-                        if (decodedPayload) id_usuario = decodedPayload.id_usuario || decodedPayload.id || decodedPayload.idUsuario;
-                    } catch (err) {}
-                }
-            }
-        }
-
-        // Fallback al body si no vino en el token
-        if (!id_usuario && req.body.id_usuario) {
-            id_usuario = req.body.id_usuario;
-        }
-
-        if (!id_usuario) {
-            return res.status(401).json({ error: 'Sesión no válida o usuario no identificado.' });
-        }
-
+        const id_usuario = req.user.id_usuario;
         const { foto_perfil } = req.body;
+
         if (!foto_perfil) {
             return res.status(400).json({ error: 'No se envió ninguna imagen.' });
         }
@@ -1136,6 +957,7 @@ app.put('/api/usuarios/foto', async (req, res) => {
         res.status(500).json({ error: 'Error interno al guardar la foto de perfil.' });
     }
 });
+
 // ==========================================
 // ANULAR / CANCELAR PEDIDO POR PARTE DEL RUNNER
 // ==========================================
@@ -1143,7 +965,6 @@ app.put('/api/pedidos/:id/anular', async (req, res) => {
     try {
         const { id } = req.params;
 
-        // Marcamos el pedido como 'Cancelado' para que el cliente reciba la alerta
         const result = await pool.query(
             `UPDATE pedidos 
              SET estado = 'Cancelado' 
@@ -1166,6 +987,7 @@ app.put('/api/pedidos/:id/anular', async (req, res) => {
         res.status(500).json({ error: 'Error interno al anular la entrega.' });
     }
 });
+
 // ==========================================
 // OPCIÓN 1: VOLVER A PEDIR (REPUBLICAR PEDIDO)
 // ==========================================
@@ -1203,6 +1025,7 @@ app.put('/api/pedidos/:id/cancelar-definitivo', async (req, res) => {
         res.status(500).json({ error: 'Error al cancelar el pedido.' });
     }
 });
+
 // ==========================================
 // CANCELAR PEDIDO DIRECTAMENTE POR EL ALUMNO
 // ==========================================
@@ -1210,7 +1033,6 @@ app.put('/api/pedidos/:id/cancelar', async (req, res) => {
     try {
         const { id } = req.params;
 
-        // Cambiamos el estado a 'Cancelado' solo si aún no ha sido entregado
         const result = await pool.query(
             `UPDATE pedidos 
              SET estado = 'Cancelado' 
@@ -1234,6 +1056,7 @@ app.put('/api/pedidos/:id/cancelar', async (req, res) => {
         res.status(500).json({ error: 'Error al procesar la cancelación.' });
     }
 });
+
 // Iniciar servidor Node.js
 const PORT = process.env.PORT || port || 3000;
 

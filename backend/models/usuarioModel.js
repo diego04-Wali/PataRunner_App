@@ -40,7 +40,8 @@ export const verificarOtpDB = async (correo_personal, telefono, codigo) => {
             telefono = EXCLUDED.telefono,
             nombre_completo = EXCLUDED.nombre_completo,
             carrera = EXCLUDED.carrera,
-            password_hash = EXCLUDED.password_hash`,
+            password_hash = EXCLUDED.password_hash
+        WHERE usuarios.verificado = false`,
         [
             pendiente.codigo_alumno, 
             pendiente.correo_personal, 
