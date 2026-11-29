@@ -2892,6 +2892,9 @@ try {
             } else if (pedidoUnico.estado === 'Pendiente') {
                 if (recuadroAsignado) recuadroAsignado.classList.add("hidden");
                 if (recuadroBuscando) { recuadroBuscando.classList.remove("hidden"); recuadroBuscando.classList.add("flex"); }
+
+                const detalleBusqueda = document.getElementById('searching-box-detalle');
+    if (detalleBusqueda) detalleBusqueda.textContent = `Pedido #${pedidoUnico.id_pedido} · ${pedidoUnico.ubicacion_entrega || 'Entrega por acordar'}`;
             }
         } else {
             if (recuadroAsignado) recuadroAsignado.classList.add("hidden");
