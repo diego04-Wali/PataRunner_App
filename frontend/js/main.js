@@ -1021,7 +1021,25 @@ if (logoutBtn) {
     });
 }
 
-// ===== AVATAR DEL PERFIL CON LAS INICIALES REALES =====
+// ===== AVATAR DEL PERFIL: inicial del 1er nombre + 1er apellido =====
+function obtenerIniciales(usuario) {
+    const palabras = (t) => (t || '').trim().split(/\s+/).filter(Boolean);
+    let nombres = palabras(usuario.nombres);
+    let apellidos = palabras(usuario.apellidos);
+
+    // Si no vienen separados, los deducimos de nombre_completo
+    if (!nombres.length || !apellidos.length) {
+        const p = palabras(usuario.nombre_completo);
+        if (p.length >= 4)       { nombres = p.slice(0, 2); apellidos = p.slice(2); }
+        else if (p.length >= 2)  { nombres = p.slice(0, 1); apellidos = p.slice(1); }
+        else                     { nombres = p; apellidos = []; }
+    }
+
+    const a = (nombres[0] || '').charAt(0);
+    const b = (apellidos[0] || '').charAt(0);
+    return (a + b).toUpperCase() || 'U';
+}
+
 function actualizarAvatarPerfil() {
     const img = document.getElementById('profile-img-preview');
     if (!img) return;
@@ -1035,13 +1053,11 @@ function actualizarAvatarPerfil() {
     const foto = (usuario.foto_perfil || '').trim();
     const tieneFoto = foto && foto !== 'null' && foto !== 'undefined';
 
-    // Solo toca el avatar si hoy se ve uno generado.
-    // Nunca pisa una foto real ni una previsualización recién elegida.
+    // Solo toca el avatar si hoy se ve uno generado (nunca pisa una foto real)
     if (img.src.includes('ui-avatars.com')) {
-        const nombre = usuario.nombre_completo || usuario.nombres || 'Estudiante';
         img.src = tieneFoto
             ? foto
-            : `https://ui-avatars.com/api/?name=${encodeURIComponent(nombre)}&background=0f172a&color=fff&bold=true&size=200`;
+            : `https://ui-avatars.com/api/?name=${encodeURIComponent(obtenerIniciales(usuario))}&length=2&background=0f172a&color=fff&bold=true&size=200`;
     }
 }
 window.actualizarAvatarPerfil = actualizarAvatarPerfil;
