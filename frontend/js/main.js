@@ -2826,7 +2826,7 @@ function pintarTarjetaAsignada(pedido, totalActivos) {
     const avatar   = document.getElementById('inicio-order-avatar');
     const nombre   = document.getElementById('inicio-order-runner-nombre');
     const detalle  = document.getElementById('inicio-order-status-text');
-    const etiqueta = document.getElementById('inicio-order-etiqueta');
+    const etiqueta = document.getElementById('inicio-order-etiqueta-texto');
     if (!caja || !avatar || !nombre || !detalle || !etiqueta) return;
 
     let clave, html, textoNombre, textoDetalle, textoEtiqueta;
@@ -2838,15 +2838,17 @@ function pintarTarjetaAsignada(pedido, totalActivos) {
         textoNombre = `${totalActivos} pedidos activos`;
         textoDetalle = 'Revisa cada uno en la pestaña Pedidos';
     } else {
-        const corto = nombreCorto(pedido.nombre_runner);
+        const completo = (pedido.nombre_runner || '').trim() || 'Tu compañero';
+        const corto = nombreCorto(completo);   // solo para las iniciales
         const foto = (pedido.runner_foto || '').trim();
         const iniciales = corto.split(' ').map(w => w[0]).join('').substring(0, 2).toUpperCase();
+
         clave = foto ? `foto:${foto}` : `ini:${iniciales}`;
         html = foto
-            ? `<img src="${foto}" alt="${corto}" class="w-full h-full object-cover">`
+            ? `<img src="${foto}" alt="${completo}" class="w-full h-full object-cover">`
             : iniciales;
         textoEtiqueta = 'Tu Runner · En camino';
-        textoNombre = corto;
+        textoNombre = completo;   // nombre completo
         textoDetalle = pedido.ubicacion_entrega || 'Entrega en camino';
     }
 
