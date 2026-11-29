@@ -540,11 +540,6 @@ cart.push({ id: "favor_personalizado", category: "otro", name: text, price, qty:
 
 
 
-  document.getElementById("reset-btn").addEventListener("click", () => {
-    orderState = "idle";
-    inicioOrderStatus.classList.add("hidden");
-  });
-
   // ===================== MIS PEDIDOS: TARJETA ACTIVA DINÁMICA =====================
   const pedidosEmptyText = document.getElementById("pedidos-empty-text");
   const activeOrderCard = document.getElementById("active-order-card");
@@ -2818,6 +2813,55 @@ if (inputRegistroCodigo) {
 // =================================================================
 let cantidadMisionesAnterior = -1; // Para evitar que la pantalla del Runner parpadee
 
+// ===== TARJETA "PEDIDO ASIGNADO" =====
+function nombreCorto(completo) {
+    const p = (completo || '').trim().split(/\s+/).filter(Boolean);
+    if (p.length >= 4) return `${p[0]} ${p[2]}`;   // 2 nombres + 2 apellidos → 1er nombre + 1er apellido
+    if (p.length >= 2) return `${p[0]} ${p[1]}`;
+    return p[0] || 'Tu compañero';
+}
+
+function pintarTarjetaAsignada(pedido, totalActivos) {
+    const caja     = document.getElementById('inicio-order-status');
+    const avatar   = document.getElementById('inicio-order-avatar');
+    const nombre   = document.getElementById('inicio-order-runner-nombre');
+    const detalle  = document.getElementById('inicio-order-status-text');
+    const etiqueta = document.getElementById('inicio-order-etiqueta');
+    if (!caja || !avatar || !nombre || !detalle || !etiqueta) return;
+
+    let clave, html, textoNombre, textoDetalle, textoEtiqueta;
+
+    if (totalActivos > 1) {
+        clave = 'multiples';
+        html = '<i data-lucide="package" class="w-5 h-5"></i>';
+        textoEtiqueta = 'En curso';
+        textoNombre = `${totalActivos} pedidos activos`;
+        textoDetalle = 'Revisa cada uno en la pestaña Pedidos';
+    } else {
+        const corto = nombreCorto(pedido.nombre_runner);
+        const foto = (pedido.runner_foto || '').trim();
+        const iniciales = corto.split(' ').map(w => w[0]).join('').substring(0, 2).toUpperCase();
+        clave = foto ? `foto:${foto}` : `ini:${iniciales}`;
+        html = foto
+            ? `<img src="${foto}" alt="${corto}" class="w-full h-full object-cover">`
+            : iniciales;
+        textoEtiqueta = 'Tu Runner · En camino';
+        textoNombre = corto;
+        textoDetalle = pedido.ubicacion_entrega || 'Entrega en camino';
+    }
+
+    // El avatar solo se redibuja si cambió (el vigilante corre cada 1.5 s)
+    if (avatar.dataset.clave !== clave) {
+        avatar.innerHTML = html;
+        avatar.dataset.clave = clave;
+        if (clave === 'multiples' && window.lucide) lucide.createIcons();
+    }
+    etiqueta.textContent = textoEtiqueta;
+    nombre.textContent = textoNombre;
+    detalle.textContent = textoDetalle;
+    caja.classList.remove('hidden');
+}
+
 setInterval(async () => {
     const userStr = sessionStorage.getItem('usuario');
     if (!userStr) return;
@@ -2923,18 +2967,12 @@ try {
 
         if (pedidosActivos.length > 1) {
             if (recuadroBuscando) { recuadroBuscando.classList.add("hidden"); recuadroBuscando.classList.remove("flex"); }
-            if (recuadroAsignado && textoRecuadro) {
-                textoRecuadro.textContent = `Tienes ${pedidosActivos.length} pedidos en curso. Ve a la pestaña "Pedidos".`;
-                recuadroAsignado.classList.remove("hidden");
-            }
+            pintarTarjetaAsignada(null, pedidosActivos.length);
         } else if (pedidosActivos.length === 1) {
             const pedidoUnico = pedidosActivos[0];
             if (pedidoUnico.estado === 'En Camino') {
                 if (recuadroBuscando) { recuadroBuscando.classList.add("hidden"); recuadroBuscando.classList.remove("flex"); }
-                if (recuadroAsignado && textoRecuadro) {
-                    textoRecuadro.textContent = `Runner asignado: ${pedidoUnico.nombre_runner || 'Tu compañero'} · lleva a ${pedidoUnico.ubicacion_entrega}`;
-                    recuadroAsignado.classList.remove("hidden");
-                }
+                pintarTarjetaAsignada(pedidoUnico, 1);
             } else if (pedidoUnico.estado === 'Pendiente') {
                 if (recuadroAsignado) recuadroAsignado.classList.add("hidden");
                 if (recuadroBuscando) { recuadroBuscando.classList.remove("hidden"); recuadroBuscando.classList.add("flex"); }
