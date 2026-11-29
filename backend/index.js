@@ -383,11 +383,30 @@ app.post('/api/pedidos', async (req, res) => {
   }
 });
 
-// --- RUTA: Actualizar estado de un Pedido (Aceptar o Entregar) ---
 app.put('/api/pedidos/:id', async (req, res) => {
     try {
         const { id } = req.params; 
         const { id_runner, estado } = req.body; 
+
+        // Buscamos el pedido antes de modificarlo
+        const actual = await pool.query(
+            "SELECT id_cliente, id_runner, estado FROM pedidos WHERE id_pedido = $1",
+            [id]
+        );
+        if (actual.rows.length === 0) {
+            return res.status(404).json({ error: 'El pedido no existe.' });
+        }
+        const pedido = actual.rows[0];
+
+        // REGLAS al ACEPTAR un pedido (cuando pasa a "En Camino")
+        if (estado === 'En Camino') {
+            if (String(pedido.id_cliente) === String(id_runner)) {
+                return res.status(403).json({ error: 'No puedes aceptar tu propio pedido.' });
+            }
+            if (pedido.estado !== 'Pendiente' || pedido.id_runner) {
+                return res.status(409).json({ error: 'Este pedido ya fue tomado por otro runner.' });
+            }
+        }
 
         await pool.query(
             "UPDATE pedidos SET id_runner = $1, estado = $2 WHERE id_pedido = $3",

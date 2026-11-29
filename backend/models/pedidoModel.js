@@ -94,3 +94,11 @@ export const obtenerPedidosPendientesDB = async () => {
     const result = await pool.query(query);
     return result.rows;
 };
+
+export const obtenerPedidoPorIdDB = async (id_pedido) => {
+    const result = await pool.query(
+        'SELECT id_pedido, id_cliente, id_runner, estado FROM pedidos WHERE id_pedido = $1',
+        [id_pedido]
+    );
+    return result.rows[0] || null;
+};
