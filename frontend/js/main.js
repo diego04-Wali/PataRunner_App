@@ -1008,7 +1008,10 @@ function showTab(tabName) {
     btn.classList.toggle('text-white', isMatch);
     btn.classList.toggle('text-white/75', !isMatch);
   });
-    if (tabName === 'perfil' && typeof actualizarAvatarPerfil === 'function') actualizarAvatarPerfil();
+        if (tabName === 'perfil') {
+        if (typeof actualizarAvatarPerfil === 'function') actualizarAvatarPerfil();
+        if (typeof cargarDatosPerfil === 'function') cargarDatosPerfil();
+    }
   if (window.lucide) lucide.createIcons();
   moverBurbujaNav(); 
 }
@@ -2737,36 +2740,7 @@ if (inputRegistroCodigo) {
         e.target.value = codigo; 
     });
 }
-function cargarDatosPerfil() {
-    // 1. Extraemos el objeto del usuario de la memoria
-    const userStr = sessionStorage.getItem('usuario'); 
-    
-    if (userStr) {
-        const userData = JSON.parse(userStr);
-        const nombreCompleto = userData.nombre_completo; // Tomará "Juan Diego Terrones Toccas"
-        
-        // 2. Generamos las iniciales automáticas (Ej: Juan Diego -> JD)
-        const partes = nombreCompleto.split(' ');
-        let iniciales = partes[0][0]; 
-        if (partes.length > 1) {
-            iniciales += partes[1][0]; 
-        }
-        
-        // 3. Inyectamos los datos en tu HTML
-        const profileInitials = document.getElementById('profile-initials');
-        const profileName = document.getElementById('profile-name');
-        const profileCareer = document.getElementById('profile-career');
-        const profileEmail = document.getElementById('profile-email');
-        
-        if (profileInitials) profileInitials.textContent = iniciales.toUpperCase();
-        if (profileName) profileName.textContent = nombreCompleto;
-        
-        // Podemos dejar tu carrera fija por ahora si no viene en el login
-if (profileCareer) profileCareer.textContent = userData.carrera;
-        // Usamos el correo si viene en la base de datos, o uno simulado
-      if (profileEmail) profileEmail.textContent = userData.correo_institucional;
-    }
-}
+
 // =================================================================
 // VIGILANTE SILENCIOSO: DETECTAR ESTADOS Y CANCELACIONES / ENTREGAS
 // =================================================================
@@ -5157,33 +5131,6 @@ window.convertirFotoPerfilABase64 = function(event) {
     reader.readAsDataURL(file);
 };
 
-// 2. Cargar Datos del Perfil y Galería
-window.cargarDatosPerfil = async function() {
-    const usuarioStr = sessionStorage.getItem('usuario');
-    if (!usuarioStr) return;
-
-    const usuario = JSON.parse(usuarioStr);
-    
-    const editNombre = document.getElementById('edit-nombre');
-    const editCarrera = document.getElementById('edit-carrera');
-    const displayName = document.getElementById('profile-display-name');
-    const displayCarrera = document.getElementById('profile-display-carrera');
-    const imgPreview = document.getElementById('profile-img-preview');
-
-    if (editNombre) editNombre.value = usuario.nombre_completo || '';
-    if (editCarrera) editCarrera.value = usuario.carrera || '';
-    if (displayName) displayName.textContent = usuario.nombre_completo || 'Estudiante';
-    if (displayCarrera) displayCarrera.textContent = usuario.carrera || 'Estudiante UTP';
-    
-    if (imgPreview && usuario.foto_perfil) {
-        imgPreview.src = usuario.foto_perfil;
-    }
-
-    // Cargar fotos de la galería del usuario
-    if (usuario.id_usuario) {
-        cargarGaleriaFotos(usuario.id_usuario);
-    }
-};
 
 window.guardarPerfilUsuario = async function(e) {
     e.preventDefault();
@@ -5271,9 +5218,10 @@ window.cargarDatosPerfil = async function() {
     if (displayName) displayName.textContent = usuario.nombre_completo || 'Estudiante';
     if (displayCarrera) displayCarrera.textContent = usuario.carrera || 'Estudiante UTP';
     
-    // 1. Asignar la foto almacenada en memoria local
-    if (imgPreview && usuario.foto_perfil) {
-        imgPreview.src = usuario.foto_perfil;
+        if (imgPreview) {
+        imgPreview.src = usuario.foto_perfil
+            ? usuario.foto_perfil
+            : `https://ui-avatars.com/api/?name=${encodeURIComponent(obtenerIniciales(usuario))}&length=2&background=0f172a&color=fff&bold=true&size=200`;
     }
 
     // 2. Obtener estado actualizado del backend
