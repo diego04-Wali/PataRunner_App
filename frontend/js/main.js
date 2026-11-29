@@ -1601,63 +1601,101 @@ async function cargarMisPedidos() {
 // Ejecutar automáticamente cuando cargue la página
 cargarMisPedidos();
 
-// --- CARGAR ENTREGAS EN CURSO (PARA EL RUNNER) ---
 async function cargarEntregasActivas() {
-    // IMPORTANTE: Revisa en tu HTML cómo se llama el ID del div donde quieres 
-    // mostrar los pedidos que el Runner ya aceptó. Aquí le puse 'runner-entregas'.
-    const contenedor = document.getElementById('runner-entregas'); 
+    const contenedor = document.getElementById('runner-entregas');
     if (!contenedor) return;
 
+    // Evita que un texto de la base de datos rompa o inyecte HTML
+    const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
     try {
-        // 1. Extraemos tu información real de la memoria
         const userStr = sessionStorage.getItem('usuario');
         if (!userStr) return;
         const userData = JSON.parse(userStr);
 
-        // 2. Consultamos las entregas de TU usuario real usando backticks (`)
         const respuesta = await fetch(`/api/pedidos/runner/${userData.id_usuario}`);
         const entregas = await respuesta.json();
 
-        contenedor.innerHTML = '';
-
-        if (entregas.length === 0) {
+        if (!Array.isArray(entregas) || entregas.length === 0) {
             const hayPedidos = document.querySelectorAll('#runner-disponibles .runner-order-card').length > 0;
-            contenedor.innerHTML = hayPedidos 
+            contenedor.innerHTML = hayPedidos
                 ? '<p class="text-[12.5px] text-slate-400 text-center py-4">No tienes entregas en curso en este momento.</p>'
                 : '';
             return;
         }
 
-        entregas.forEach(pedido => {
-            const tarjeta = `
-    <div class="runner-order-card rounded-2xl border border-emerald-200 bg-emerald-50/50 p-4 mb-3"
-         data-student="${pedido.nombre_cliente || ''}"
-         data-foto="${pedido.alumno_foto || pedido.foto_perfil || ''}"
-         data-item="Pedido #${pedido.id_pedido}"
-         data-route="${pedido.ubicacion_entrega || ''}">
-        <div class="flex items-center justify-between mb-2">
-            <span class="text-[11px] font-semibold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full flex items-center gap-1.5">
-                <i data-lucide="bike" class="w-3 h-3"></i> En Camino
-            </span>
-            <span class="text-[11px] font-mono-stat text-slate-400">#${pedido.id_pedido}</span>
-        </div>
-        <p class="text-[14px] font-semibold text-slate-900 mt-2">Llevar a: ${pedido.ubicacion_entrega}</p>
-        <p class="text-[12px] text-slate-600 mt-1">Cliente: <strong>${pedido.nombre_cliente}</strong></p>
+        const tarjetas = entregas.map((pedido) => {
+            const nombre = pedido.nombre_cliente || pedido.alumno_nombre || 'Cliente';
+            const destino = pedido.ubicacion_entrega || 'Ubicación no especificada';
+            const foto = pedido.alumno_foto || pedido.foto_perfil || '';
+            const iniciales = nombre.split(' ').filter(Boolean).slice(0, 2).map((p) => p[0]).join('').toUpperCase() || 'C';
+            const id = Number(pedido.id_pedido);
 
-        <div class="mt-4 pt-3 border-t border-emerald-200/60 flex gap-2">
-            <button onclick="openChatModal({ id_pedido: ${pedido.id_pedido}, student: '${pedido.nombre_cliente}', foto: '${pedido.alumno_foto || ''}', route: '${pedido.ubicacion_entrega}', item: 'Pedido #${pedido.id_pedido}' })" class="flex-1 py-2.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-700 text-[13px] font-semibold hover:bg-blue-100 transition-colors flex items-center justify-center gap-1.5">
-    <i data-lucide="message-square" class="w-4 h-4"></i> Chat
-</button>
-            <button onclick="marcarEntregado(${pedido.id_pedido})" class="flex-1 py-2.5 rounded-xl bg-emerald-600 text-white text-[13px] font-semibold hover:bg-emerald-700 transition-colors">
-                Entregado
-            </button>
-        </div>
-        <button onclick="anularPedido(${pedido.id_pedido})" class="w-full mt-3 py-2 rounded-lg border border-red-500 text-red-500 text-[13px] font-semibold hover:bg-red-50 transition-colors">
-    Cancelar
-</button>
+            const avatar = foto
+                ? `<img src="${esc(foto)}" alt="" class="w-11 h-11 rounded-full object-cover border-2 border-white shadow-sm">`
+                : `<div class="w-11 h-11 rounded-full bg-gradient-to-br from-emerald-500 to-teal-500 text-white font-display font-bold text-sm flex items-center justify-center shadow-sm">${esc(iniciales)}</div>`;
+
+            return `
+            <div class="runner-order-card relative overflow-hidden rounded-3xl bg-white border border-emerald-100 shadow-[0_8px_24px_-12px_rgba(5,150,105,0.35)]"
+                 data-student="${esc(nombre)}" data-foto="${esc(foto)}" data-item="Pedido #${id}" data-route="${esc(destino)}">
+                <div class="h-1.5 bg-gradient-to-r from-emerald-500 via-emerald-400 to-teal-400"></div>
+                <div class="p-4">
+                    <div class="flex items-center justify-between">
+                        <span class="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-100 px-2.5 py-1 rounded-full">
+                            <span class="relative flex w-2 h-2">
+                                <span class="animate-ping absolute inline-flex w-full h-full rounded-full bg-emerald-400 opacity-75"></span>
+                                <span class="relative inline-flex w-2 h-2 rounded-full bg-emerald-500"></span>
+                            </span>
+                            En camino
+                        </span>
+                        <span class="font-mono-stat text-[11px] text-slate-400">#${id}</span>
+                    </div>
+
+                    <div class="flex items-center gap-3 mt-4">
+                        ${avatar}
+                        <div class="min-w-0">
+                            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Cliente</p>
+                            <p class="text-[14px] font-bold text-slate-900 truncate">${esc(nombre)}</p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-start gap-2.5 mt-3 bg-slate-50 border border-slate-100 rounded-2xl px-3 py-2.5">
+                        <i data-lucide="map-pin" class="w-4 h-4 text-emerald-600 mt-0.5 shrink-0"></i>
+                        <div class="min-w-0">
+                            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Llevar a</p>
+                            <p class="text-[13px] font-semibold text-slate-800 leading-snug">${esc(destino)}</p>
+                        </div>
+                    </div>
+
+                    <div class="flex gap-2 mt-4">
+                        <button type="button" onclick="openChatModal({ id_pedido: ${id}, ...this.closest('.runner-order-card').dataset })"
+                            class="flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border border-emerald-200 text-emerald-700 bg-white text-[13px] font-semibold hover:bg-emerald-50 active:scale-95 transition">
+                            <i data-lucide="message-square" class="w-4 h-4"></i> Chat
+                        </button>
+                        <button type="button" onclick="marcarEntregado(${id})"
+                            class="flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 text-white text-[13px] font-bold shadow-md shadow-emerald-500/30 hover:brightness-105 active:scale-95 transition">
+                            <i data-lucide="check-circle-2" class="w-4 h-4"></i> Marcar entregado
+                        </button>
+                    </div>
+
+                    <button type="button" onclick="anularPedido(${id})"
+                        class="w-full mt-2.5 py-1.5 text-[12px] font-semibold text-red-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition">
+                        Cancelar entrega
+                    </button>
+                </div>
             </div>`;
-            contenedor.innerHTML += tarjeta;
-        });
+        }).join('');
+
+        contenedor.innerHTML = `
+            <div class="pt-5 pb-1 space-y-3">
+                <div class="flex items-center justify-between px-1">
+                    <p class="font-display text-[15px] font-bold text-slate-900">Entrega en curso</p>
+                    <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-100">
+                        ${entregas.length} ${entregas.length === 1 ? 'activa' : 'activas'}
+                    </span>
+                </div>
+                ${tarjetas}
+            </div>`;
 
         if (window.lucide) lucide.createIcons();
 
