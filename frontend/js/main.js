@@ -1562,50 +1562,74 @@ pedidosActivos.forEach(pedido => {
     const foto = (pedido.runner_foto || '').trim();
     const iniciales = inicialesDeNombre(nombreRunner);
 
+    // Píldora de estado: verde en camino / azul pendiente
     const pill = esEnCamino
-        ? `<span class="inline-flex items-center gap-1.5 text-[10.5px] font-bold text-blue-700 bg-blue-100 px-2.5 py-1 rounded-full"><i data-lucide="bike" class="w-3 h-3"></i> En camino</span>`
-        : `<span class="inline-flex items-center gap-1.5 text-[10.5px] font-bold text-amber-700 bg-amber-100 px-2.5 py-1 rounded-full"><i data-lucide="loader" class="w-3 h-3 animate-spin"></i> Pendiente</span>`;
+        ? `<span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-100 px-2.5 py-1 rounded-full">
+               <span class="w-2 h-2 rounded-full bg-emerald-500"></span> En camino
+           </span>`
+        : `<span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-blue-700 bg-blue-50 border border-blue-100 px-2.5 py-1 rounded-full">
+               <i data-lucide="loader" class="w-3 h-3 animate-spin"></i> Pendiente
+           </span>`;
 
+    // Fila del Runner (o "buscando" si aún no hay)
     const filaRunner = tieneRunner
-        ? `<div class="flex items-center gap-2.5 mt-3">
-               <div class="w-9 h-9 rounded-full bg-blue-600 text-white ring-2 ring-white shadow font-display font-bold text-[12px] flex items-center justify-center overflow-hidden shrink-0">
+        ? `<div class="flex items-center gap-3 mt-4">
+               <div class="w-11 h-11 rounded-full bg-gradient-to-br from-emerald-500 to-emerald-600 text-white font-display font-bold text-[14px] flex items-center justify-center overflow-hidden shrink-0">
                    ${foto ? `<img src="${foto}" alt="" class="w-full h-full object-cover">` : iniciales}
                </div>
                <div class="min-w-0">
                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Tu Runner</p>
-                   <p class="text-[13px] font-bold text-slate-900 leading-tight">${nombreRunner}</p>
+                   <p class="text-[14px] font-bold text-slate-900 leading-tight">${nombreRunner}</p>
                </div>
            </div>`
-        : `<p class="mt-3 text-[12px] text-slate-500 flex items-center gap-1.5"><i data-lucide="search" class="w-3.5 h-3.5 text-amber-500"></i> Esperando a que un Runner acepte tu pedido…</p>`;
+        : `<div class="flex items-center gap-3 mt-4">
+               <div class="w-11 h-11 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                   <i data-lucide="search" class="w-5 h-5"></i>
+               </div>
+               <div class="min-w-0">
+                   <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Tu Runner</p>
+                   <p class="text-[13.5px] font-bold text-slate-500 leading-tight">Buscando Runner…</p>
+               </div>
+           </div>`;
 
+    // Botón de chat: azul degradado, sin brillo
     const botonChat = esEnCamino
         ? `<button onclick="openChatModal({ id_pedido: ${pedido.id_pedido}, student: '${runnerSafe}', foto: '${foto}', route: '${lugarSafe}', item: 'Pedido #${pedido.id_pedido}' })"
-                   class="btn-runner-cta relative flex-1 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[12.5px] font-bold flex items-center justify-center gap-1.5 shadow-md shadow-slate-900/20 active:scale-[0.98] transition">
+                   class="w-full mt-4 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-700 hover:to-cyan-600 text-white text-[13px] font-bold flex items-center justify-center gap-2 shadow-md shadow-blue-500/30 active:scale-[0.98] transition">
                <i data-lucide="message-circle" class="w-4 h-4"></i> Chatear con tu Runner
            </button>`
-        : `<div class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-400 text-[12px] font-semibold flex items-center justify-center gap-1.5 cursor-not-allowed">
+        : `<div class="w-full mt-4 py-3 rounded-xl bg-slate-100 text-slate-400 text-[12.5px] font-semibold flex items-center justify-center gap-2 cursor-not-allowed">
                <i data-lucide="lock" class="w-3.5 h-3.5"></i> Chat disponible al aceptar
            </div>`;
 
+    // Cancelar: enlace rojo centrado
     const botonCancelar = pedido.estado === 'Pendiente'
-        ? `<button onclick="cancelarPedidoAlumno(${pedido.id_pedido})" class="px-3.5 py-2.5 rounded-xl border border-red-200 text-red-500 hover:bg-red-50 text-[12px] font-semibold transition-colors">Cancelar</button>`
-        : `<button onclick="mostrarAvisoNoSePuedeCancelar()" class="px-3.5 py-2.5 rounded-xl border border-red-100 text-red-400 hover:bg-red-50 text-[12px] font-semibold transition-colors">Cancelar</button>`;
+        ? `<button onclick="cancelarPedidoAlumno(${pedido.id_pedido})" class="block mx-auto mt-3 text-[13px] font-semibold text-red-500 hover:text-red-600 transition-colors">Cancelar pedido</button>`
+        : `<button onclick="mostrarAvisoNoSePuedeCancelar()" class="block mx-auto mt-3 text-[13px] font-semibold text-red-400 hover:text-red-500 transition-colors">Cancelar pedido</button>`;
 
     const tarjeta = `
-<div class="relative overflow-hidden rounded-2xl bg-white border border-slate-200 shadow-sm p-4 pl-5 mb-3">
-    <div class="absolute left-0 top-0 bottom-0 w-1.5 ${esEnCamino ? 'bg-gradient-to-b from-blue-600 to-cyan-400' : 'bg-amber-300'}"></div>
+<div class="relative overflow-hidden rounded-2xl bg-white border ${esEnCamino ? 'border-emerald-100' : 'border-blue-100'} shadow-md p-4 pt-5 mb-3">
+    <!-- Línea de acento arriba -->
+    <div class="absolute top-0 left-0 right-0 h-1.5 ${esEnCamino ? 'bg-gradient-to-r from-emerald-600 to-teal-400' : 'bg-gradient-to-r from-blue-600 to-cyan-400'}"></div>
+
     <div class="flex items-center justify-between">
         ${pill}
         <span class="text-[11px] font-mono-stat text-slate-400">#${pedido.id_pedido}</span>
     </div>
-    <p class="flex items-start gap-1.5 text-[13.5px] font-semibold text-slate-900 mt-3 leading-snug">
-        <i data-lucide="map-pin" class="w-4 h-4 text-blue-600 shrink-0 mt-0.5"></i> ${pedido.ubicacion_entrega}
-    </p>
+
     ${filaRunner}
-    <div class="flex items-center gap-2 mt-4">
-        ${botonChat}
-        ${botonCancelar}
+
+    <!-- Destino -->
+    <div class="flex items-center gap-2.5 mt-3 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5">
+        <i data-lucide="map-pin" class="w-4 h-4 ${esEnCamino ? 'text-emerald-600' : 'text-blue-600'} shrink-0"></i>
+        <div class="min-w-0">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Entregar en</p>
+            <p class="text-[13px] font-semibold text-slate-900 leading-tight break-words">${pedido.ubicacion_entrega}</p>
+        </div>
     </div>
+
+    ${botonChat}
+    ${botonCancelar}
 </div>`;
     contenedorActivos.innerHTML += tarjeta;
 });
