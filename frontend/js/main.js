@@ -1021,6 +1021,31 @@ if (logoutBtn) {
     });
 }
 
+// ===== AVATAR DEL PERFIL CON LAS INICIALES REALES =====
+function actualizarAvatarPerfil() {
+    const img = document.getElementById('profile-img-preview');
+    if (!img) return;
+
+    const userStr = sessionStorage.getItem('usuario') || localStorage.getItem('usuario');
+    if (!userStr) return;
+
+    let usuario;
+    try { usuario = JSON.parse(userStr); } catch (e) { return; }
+
+    const foto = (usuario.foto_perfil || '').trim();
+    const tieneFoto = foto && foto !== 'null' && foto !== 'undefined';
+
+    // Solo toca el avatar si hoy se ve uno generado.
+    // Nunca pisa una foto real ni una previsualización recién elegida.
+    if (img.src.includes('ui-avatars.com')) {
+        const nombre = usuario.nombre_completo || usuario.nombres || 'Estudiante';
+        img.src = tieneFoto
+            ? foto
+            : `https://ui-avatars.com/api/?name=${encodeURIComponent(nombre)}&background=0f172a&color=fff&bold=true&size=200`;
+    }
+}
+window.actualizarAvatarPerfil = actualizarAvatarPerfil;
+
 function showTab(tabName) {
   const tabs = [
     'tab-inicio',
@@ -1047,7 +1072,7 @@ function showTab(tabName) {
     btn.classList.toggle('text-white', isMatch);
     btn.classList.toggle('text-white/75', !isMatch);
   });
-
+    if (tabName === 'perfil' && typeof actualizarAvatarPerfil === 'function') actualizarAvatarPerfil();
   if (window.lucide) lucide.createIcons();
   moverBurbujaNav(); 
 }
