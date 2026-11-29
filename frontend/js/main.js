@@ -6169,7 +6169,7 @@ async function cargarHistorialPedidos() {
         const userData = JSON.parse(userStr);
         if (!userData || !userData.id_usuario) return;
 
-        const res = await fetch(`/api/pedidos/historial-cliente/${userData.id_usuario}`);
+        const res = await fetch(`/api/pedidos/historial/${userData.id_usuario}`);
         if (!res.ok) throw new Error('Error al obtener el historial del alumno');
 
         const historial = await res.json();
@@ -6200,13 +6200,14 @@ async function cargarHistorialPedidos() {
             const estadoLimpio = (pedido.estado || '').trim().toLowerCase();
             const esEntregado = estadoLimpio === 'entregado' || estadoLimpio === 'finalizado';
             const esCancelado = estadoLimpio === 'cancelado';
+            const runnerNombre = pedido.runner_nombre || pedido.nombre_runner || '';
 
             let botonCalificar = '';
             if (esEntregado) {
                 if (pedido.calificacion) {
                     botonCalificar = `<span class="text-[11px] font-semibold text-amber-500 px-2">★ ${pedido.calificacion} calificado</span>`;
                 } else if (pedido.id_runner) {
-                    const runnerSafe = (pedido.nombre_runner || 'Runner').replace(/'/g, "\\'");
+                    const runnerSafe = (runnerNombre || 'Runner').replace(/'/g, "\\'");
                     botonCalificar = `
                         <button onclick="abrirModalCalificacion(${pedido.id_pedido}, ${pedido.id_runner}, '${runnerSafe}')" class="flex-1 py-1.5 px-3 rounded-xl bg-amber-50 text-amber-700 text-[11px] font-semibold hover:bg-amber-100 transition-colors flex items-center justify-center gap-1">
                             ⭐ Calificar Runner
@@ -6231,7 +6232,7 @@ async function cargarHistorialPedidos() {
                     ${pedido.productos_resumen || 'Detalle del pedido'} • ${pedido.ubicacion_entrega || 'Sin ubicación'}
                 </p>
                 <p class="text-[11px] text-slate-400 mt-1">
-                    Runner: <span class="text-slate-600 font-medium">${pedido.nombre_runner || 'Sin asignar'}</span>
+                    Runner: <span class="text-slate-600 font-medium">${runnerNombre || 'Sin asignar'}</span>
                 </p>
 
                 <div class="flex items-center justify-between gap-2 mt-3 pt-3 border-t border-slate-50">
