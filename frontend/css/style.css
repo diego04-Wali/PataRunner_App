@@ -450,3 +450,21 @@ body:has(#role-switcher-bar.bg-emerald-600) #tab-perfil .perfil-badge-runner { d
 @media (prefers-reduced-motion: reduce) {
   #tab-perfil .perfil-anim { animation: none; }
 }
+
+/* ===== AVISO "BUSCANDO RUNNER" ===== */
+@keyframes buscando-onda {
+  0%   { transform: scale(0.75); opacity: 0.7; }
+  100% { transform: scale(1.5);  opacity: 0; }
+}
+.buscando-onda   { animation: buscando-onda 1.8s ease-out infinite; }
+.buscando-onda-2 { animation-delay: 0.9s; }
+
+@keyframes buscando-barra {
+  0%   { transform: translateX(-100%); }
+  100% { transform: translateX(300%); }
+}
+.buscando-barra { animation: buscando-barra 1.6s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .buscando-onda, .buscando-barra { animation: none; }
+}

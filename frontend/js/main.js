@@ -511,87 +511,7 @@ cart.push({ id: "favor_personalizado", category: "otro", name: text, price, qty:
   cartLocationInput.addEventListener("input", validateCartPublish);
   cartFeeInput.addEventListener("input", updateCartTotals);
 
-  // ===================== PUBLICAR ANUNCIO =====================
-  cartPublishBtn.addEventListener("click", () => {
-    if (orderState !== "idle") return;
 
-    // --- NUEVAS ALERTAS DE VALIDACIÓN ---
-    const feeAlert = parseFloat(cartFeeInput.value);
-    const locAlert = cartLocationInput.value.trim();
-
-    if (cart.length === 0) {
-    Swal.fire({
-        title: 'Carrito vacío',
-        text: 'Agrega al menos un producto a tu pedido.',
-        icon: 'warning',
-        confirmButtonColor: '#2563eb',
-        confirmButtonText: 'Entendido'
-    });
-    return; 
-    }
-
-    if (locAlert.length === 0) {
-    Swal.fire({
-        title: 'Ubicación requerida',
-        text: 'Por favor, ingresa la ubicación de entrega (ej: Torre B, Piso 5).',
-        icon: 'warning',
-        confirmButtonColor: '#2563eb',
-        confirmButtonText: 'Entendido'
-    });
-    return;
-    }
-
-    if (isNaN(feeAlert) || feeAlert <= 0) {
-    Swal.fire({
-        title: 'Tarifa inválida',
-        text: 'Por favor, ingresa una tarifa válida para tu Runner.',
-        icon: 'warning',
-        confirmButtonColor: '#2563eb',
-        confirmButtonText: 'Entendido'
-    });
-    return;
-    }
-    // ------------------------------------
-
-    const subtotal = getCartTotal();
-    const fee = parseFloat(cartFeeInput.value);
-    const total = subtotal + fee;
-    const location = cartLocationInput.value.trim();
-    const itemDisplay = getCartItemsDisplay();
-
-    closeCartModal();
-    orderState = "searching";
-    searchingBox.classList.remove("hidden");
-    searchingBox.classList.add("flex");
-
-    setTimeout(() => {
-      orderState = "assigned";
-    //searchingBox.classList.add("hidden");
-    //searchingBox.classList.remove("flex");
-
-      const runner = availableRunners[Math.floor(Math.random() * availableRunners.length)];
-      const runnerName = `${runner.first} ${runner.last}`;
-
-      activeOrder = {
-        runner,
-        runnerName,
-        item: itemDisplay,
-        location,
-        route: `Tienda UTP → ${location}`,
-        price: `S/ ${total.toFixed(2)}`,
-      };
-
-   // inicioOrderStatusText.textContent = `Runner asignado: ${runnerName} · llega a ${location.toLowerCase()} en ~9 min`;
-   // inicioOrderStatus.classList.remove("hidden");
-
-      renderActiveOrderCard();
-
-      cart = [];
-      cartLocationInput.value = "";
-      cartFeeInput.value = "";
-      updateCartUI();
-    }, 1800);
-  });
 
   document.getElementById("reset-btn").addEventListener("click", () => {
     orderState = "idle";
@@ -1283,6 +1203,17 @@ if (typeof cargarCatalogo === 'function') await cargarCatalogo();
                 // Limpiar campos
                 document.getElementById("cart-location-input").value = "";
                 document.getElementById("cart-fee-input").value = "";
+
+                // El pedido ya fue publicado: carrito en cero
+cart = [];
+if (typeof updateCartUI === 'function') updateCartUI();
+
+// Mostrar al instante el aviso "Buscando Runner" (después lo mantiene el vigilante)
+const cajaBuscando = document.getElementById('searching-box');
+if (cajaBuscando) {
+    cajaBuscando.classList.remove('hidden');
+    cajaBuscando.classList.add('flex');
+}
                 
             } else {
                 Swal.fire({
