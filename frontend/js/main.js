@@ -1564,9 +1564,9 @@ pedidosActivos.forEach(pedido => {
 
     // Píldora de estado: verde en camino / azul pendiente
     const pill = esEnCamino
-        ? `<span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-100 px-2.5 py-1 rounded-full">
-               <span class="w-2 h-2 rounded-full bg-emerald-500"></span> En camino
-           </span>`
+        ? `<span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-blue-700 bg-blue-50 border border-blue-100 px-2.5 py-1 rounded-full">
+           <span class="w-2 h-2 rounded-full bg-blue-600"></span> En camino
+       </span>`
         : `<span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-blue-700 bg-blue-50 border border-blue-100 px-2.5 py-1 rounded-full">
                <i data-lucide="loader" class="w-3 h-3 animate-spin"></i> Pendiente
            </span>`;
@@ -1574,7 +1574,7 @@ pedidosActivos.forEach(pedido => {
     // Fila del Runner (o "buscando" si aún no hay)
     const filaRunner = tieneRunner
         ? `<div class="flex items-center gap-3 mt-4">
-               <div class="w-11 h-11 rounded-full bg-gradient-to-br from-emerald-500 to-emerald-600 text-white font-display font-bold text-[14px] flex items-center justify-center overflow-hidden shrink-0">
+               <div class="w-11 h-11 rounded-full bg-gradient-to-br from-blue-600 to-cyan-500 text-white font-display font-bold text-[14px] flex items-center justify-center overflow-hidden shrink-0">
                    ${foto ? `<img src="${foto}" alt="" class="w-full h-full object-cover">` : iniciales}
                </div>
                <div class="min-w-0">
@@ -1608,9 +1608,9 @@ pedidosActivos.forEach(pedido => {
         : `<button onclick="mostrarAvisoNoSePuedeCancelar()" class="block mx-auto mt-3 text-[13px] font-semibold text-red-400 hover:text-red-500 transition-colors">Cancelar pedido</button>`;
 
     const tarjeta = `
-<div class="relative overflow-hidden rounded-2xl bg-white border ${esEnCamino ? 'border-emerald-100' : 'border-blue-100'} shadow-md p-4 pt-5 mb-3">
+<div class="relative overflow-hidden rounded-2xl bg-white border border-blue-100 shadow-md p-4 pt-5 mb-3">
     <!-- Línea de acento arriba -->
-    <div class="absolute top-0 left-0 right-0 h-1.5 ${esEnCamino ? 'bg-gradient-to-r from-emerald-600 to-teal-400' : 'bg-gradient-to-r from-blue-600 to-cyan-400'}"></div>
+    <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-blue-600 to-cyan-400"></div>
 
     <div class="flex items-center justify-between">
         ${pill}
@@ -1621,7 +1621,7 @@ pedidosActivos.forEach(pedido => {
 
     <!-- Destino -->
     <div class="flex items-center gap-2.5 mt-3 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5">
-        <i data-lucide="map-pin" class="w-4 h-4 ${esEnCamino ? 'text-emerald-600' : 'text-blue-600'} shrink-0"></i>
+        <i data-lucide="map-pin" class="w-4 h-4 text-blue-600 shrink-0"></i>
         <div class="min-w-0">
             <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Entregar en</p>
             <p class="text-[13px] font-semibold text-slate-900 leading-tight break-words">${pedido.ubicacion_entrega}</p>
