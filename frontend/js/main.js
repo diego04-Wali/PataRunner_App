@@ -730,7 +730,7 @@ window.abrirModalCalificacion = function(id_pedido, id_runner, nombre_runner) {
 
     let iniciales = "??";
     if (nombre_runner && nombre_runner !== 'Sin asignar') {
-        iniciales = nombre_runner.split(' ').filter(n => n.length > 0).map(n => n[0]).join('').substring(0, 2).toUpperCase();
+        iniciales = inicialesDeNombre(nombre_runner);
     }
 
     document.getElementById("rating-runner-avatar").textContent = iniciales;
@@ -891,6 +891,15 @@ window.abrirModalCalificacion = function(id_pedido, id_runner, nombre_runner) {
 
  let intervaloChatActual = null;
 
+ // Iniciales: 1er nombre + 1er apellido (4+ palabras = 2 nombres + 2 apellidos)
+function inicialesDeNombre(completo) {
+    const p = (completo || '').trim().split(/\s+/).filter(Boolean);
+    if (!p.length) return 'U';
+    const apellido = p.length >= 4 ? p[2] : p[1];
+    return (p[0][0] + (apellido ? apellido[0] : '')).toUpperCase();
+}
+window.inicialesDeNombre = inicialesDeNombre;
+
 function openChatModal(data) {
     cacheCantidadMensajes = -1;
     console.log("DATOS RECIBIDOS EN EL CHAT:", data);
@@ -919,8 +928,8 @@ function openChatModal(data) {
         if (data.foto && data.foto.trim() !== '') {
             avatarContainer.innerHTML = `<img src="${data.foto}" alt="${nombreUsuario}" class="w-full h-full object-cover">`;
         } else {
-            const avatarUrl = `https://ui-avatars.com/api/?name=${encodeURIComponent(nombreUsuario)}&background=2563eb&color=fff`;
-            avatarContainer.innerHTML = `<img src="${avatarUrl}" alt="${nombreUsuario}" class="w-full h-full object-cover">`;
+            const avatarUrl = `https://ui-avatars.com/api/?name=${encodeURIComponent(inicialesDeNombre(nombreUsuario))}&length=2&background=2563eb&color=fff&bold=true`;
+avatarContainer.innerHTML = `<img src="${avatarUrl}" alt="${nombreUsuario}" class="w-full h-full object-cover">`;
         }
     }
 
@@ -1534,54 +1543,72 @@ async function cargarMisPedidos() {
         // Limpiamos el contenedor
         contenedorActivos.innerHTML = '';
 
-        // Recorremos los pedidos y generamos las tarjetas
-        pedidosActivos.forEach(pedido => {
-            // Si hay runner, mostramos su nombre, si no, "Buscando..."
-            const nombreRunner = pedido.nombre_runner ? pedido.nombre_runner : "Buscando Runner...";
-            
-            // Cambiamos colores e íconos dependiendo de si ya fue aceptado
-            const esEnCamino = pedido.estado === 'En Camino';
-            const colorBadge = esEnCamino ? 'text-emerald-700 bg-emerald-100' : 'text-blue-700 bg-blue-100';
-            const iconoBadge = esEnCamino ? 'bike' : 'loader';
-
-
-            window.mostrarAvisoNoSePuedeCancelar = function() {
+        window.mostrarAvisoNoSePuedeCancelar = function() {
     Swal.fire({
         title: 'Pedido en camino',
-        text: 'Tu pedido ya fue aceptado por un Runner. No puedes cancelarlo de forma automática.\n\nPor favor, entra a "Ver detalles" y coordina directamente con tu Runner a través del chat.',
+        text: 'Tu pedido ya fue aceptado por un Runner. No puedes cancelarlo de forma automática. Coordina con tu Runner desde el chat.',
         icon: 'warning',
         confirmButtonColor: '#2563eb',
         confirmButtonText: 'Entendido'
     });
-    };
+};
 
-          // --- NUEVO: Mostrar botón siempre, pero con diferente comportamiento según el estado ---
-        const botonCancelar = pedido.estado === 'Pendiente' 
-    ? `<button onclick="cancelarPedidoAlumno(${pedido.id_pedido})" class="text-red-500 hover:text-red-700 text-xs font-semibold px-3 py-1.5 rounded-lg border border-red-200 hover:bg-red-50 transition-colors">Cancelar pedido</button>` 
-    : `<button onclick="mostrarAvisoNoSePuedeCancelar()" class="text-red-400 hover:text-red-500 text-xs font-semibold px-3 py-1.5 rounded-lg border border-red-100 hover:bg-red-50 transition-colors opacity-90">Cancelar pedido</button>`;
+pedidosActivos.forEach(pedido => {
+    const tieneRunner = !!(pedido.nombre_runner && pedido.nombre_runner !== 'null');
+    const esEnCamino = pedido.estado === 'En Camino';
+    const nombreRunner = tieneRunner ? pedido.nombre_runner : 'Buscando Runner...';
+    const runnerSafe = nombreRunner.replace(/'/g, "\\'");
+    const lugarSafe = (pedido.ubicacion_entrega || '').replace(/'/g, "\\'");
+    const foto = (pedido.runner_foto || '').trim();
+    const iniciales = inicialesDeNombre(nombreRunner);
 
-        const tarjeta = `
-<div class="rounded-2xl border ${esEnCamino ? 'border-emerald-200 bg-emerald-50/50' : 'border-blue-100 bg-blue-50/50'} p-4 mb-3">
-    <div class="flex items-center justify-between mb-2">
-        <span class="text-[11px] font-semibold ${colorBadge} px-2 py-0.5 rounded-full flex items-center gap-1.5">
-            <i data-lucide="${iconoBadge}" class="w-3 h-3"></i> ${pedido.estado}
-        </span>
+    const pill = esEnCamino
+        ? `<span class="inline-flex items-center gap-1.5 text-[10.5px] font-bold text-blue-700 bg-blue-100 px-2.5 py-1 rounded-full"><i data-lucide="bike" class="w-3 h-3"></i> En camino</span>`
+        : `<span class="inline-flex items-center gap-1.5 text-[10.5px] font-bold text-amber-700 bg-amber-100 px-2.5 py-1 rounded-full"><i data-lucide="loader" class="w-3 h-3 animate-spin"></i> Pendiente</span>`;
+
+    const filaRunner = tieneRunner
+        ? `<div class="flex items-center gap-2.5 mt-3">
+               <div class="w-9 h-9 rounded-full bg-blue-600 text-white ring-2 ring-white shadow font-display font-bold text-[12px] flex items-center justify-center overflow-hidden shrink-0">
+                   ${foto ? `<img src="${foto}" alt="" class="w-full h-full object-cover">` : iniciales}
+               </div>
+               <div class="min-w-0">
+                   <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Tu Runner</p>
+                   <p class="text-[13px] font-bold text-slate-900 leading-tight">${nombreRunner}</p>
+               </div>
+           </div>`
+        : `<p class="mt-3 text-[12px] text-slate-500 flex items-center gap-1.5"><i data-lucide="search" class="w-3.5 h-3.5 text-amber-500"></i> Esperando a que un Runner acepte tu pedido…</p>`;
+
+    const botonChat = esEnCamino
+        ? `<button onclick="openChatModal({ id_pedido: ${pedido.id_pedido}, student: '${runnerSafe}', foto: '${foto}', route: '${lugarSafe}', item: 'Pedido #${pedido.id_pedido}' })"
+                   class="btn-runner-cta relative flex-1 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[12.5px] font-bold flex items-center justify-center gap-1.5 shadow-md shadow-slate-900/20 active:scale-[0.98] transition">
+               <i data-lucide="message-circle" class="w-4 h-4"></i> Chatear con tu Runner
+           </button>`
+        : `<div class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-400 text-[12px] font-semibold flex items-center justify-center gap-1.5 cursor-not-allowed">
+               <i data-lucide="lock" class="w-3.5 h-3.5"></i> Chat disponible al aceptar
+           </div>`;
+
+    const botonCancelar = pedido.estado === 'Pendiente'
+        ? `<button onclick="cancelarPedidoAlumno(${pedido.id_pedido})" class="px-3.5 py-2.5 rounded-xl border border-red-200 text-red-500 hover:bg-red-50 text-[12px] font-semibold transition-colors">Cancelar</button>`
+        : `<button onclick="mostrarAvisoNoSePuedeCancelar()" class="px-3.5 py-2.5 rounded-xl border border-red-100 text-red-400 hover:bg-red-50 text-[12px] font-semibold transition-colors">Cancelar</button>`;
+
+    const tarjeta = `
+<div class="relative overflow-hidden rounded-2xl bg-white border border-slate-200 shadow-sm p-4 pl-5 mb-3">
+    <div class="absolute left-0 top-0 bottom-0 w-1.5 ${esEnCamino ? 'bg-gradient-to-b from-blue-600 to-cyan-400' : 'bg-amber-300'}"></div>
+    <div class="flex items-center justify-between">
+        ${pill}
         <span class="text-[11px] font-mono-stat text-slate-400">#${pedido.id_pedido}</span>
     </div>
-    <p class="text-[14px] font-semibold text-slate-900 mt-2">Entregar en: ${pedido.ubicacion_entrega}</p>
-    <p class="text-[12px] text-slate-600 mt-1">Runner: <strong>${nombreRunner}</strong></p>
-
-    <!-- Contenedor inferior de botones con línea separadora -->
-    <div class="flex items-center justify-between mt-3 pt-3 border-t ${esEnCamino ? 'border-emerald-100' : 'border-blue-200/50'}">
-        <button onclick="openChatModal({ id_pedido: ${pedido.id_pedido}, student: '${nombreRunner}', foto: '${pedido.runner_foto || ''}', route: '${pedido.ubicacion_entrega || ''}', item: 'Pedido #${pedido.id_pedido}' })" class="text-emerald-700 hover:text-emerald-900 text-xs font-semibold flex items-center gap-1">
-    Ver detalles <i data-lucide="chevron-right" class="w-3 h-3"></i>
-</button>
+    <p class="flex items-start gap-1.5 text-[13.5px] font-semibold text-slate-900 mt-3 leading-snug">
+        <i data-lucide="map-pin" class="w-4 h-4 text-blue-600 shrink-0 mt-0.5"></i> ${pedido.ubicacion_entrega}
+    </p>
+    ${filaRunner}
+    <div class="flex items-center gap-2 mt-4">
+        ${botonChat}
         ${botonCancelar}
     </div>
-</div>
-`;
-            contenedorActivos.innerHTML += tarjeta;
-        });
+</div>`;
+    contenedorActivos.innerHTML += tarjeta;
+});
 
         if (window.lucide) {
             lucide.createIcons();
@@ -1807,7 +1834,7 @@ async function abrirChat(id_pedido, nombreUsuario, ubicacionEntrega) {
             if (nombreSeguro === "Buscando Runner...") {
                 avatarEl.textContent = "⏳";
             } else {
-                const iniciales = nombreSeguro.split(' ').filter(n => n.length > 0).map(n => n[0]).join('').substring(0, 2).toUpperCase();
+                const iniciales = inicialesDeNombre(nombreSeguro);
                 avatarEl.textContent = iniciales;
             }
         }
