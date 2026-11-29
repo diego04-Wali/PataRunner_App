@@ -406,3 +406,47 @@
   .runner-ruta-punto { display: none; }
   .runner-paso-1, .runner-paso-2, .runner-paso-3 { animation: none; }
 }
+
+/* ===== PERFIL: el color sigue al rol activo ===== */
+#tab-perfil {
+  --p-from: #2563eb;  --p-via: #3b82f6;  --p-to: #06b6d4;
+  --p-soft: #eff6ff;  --p-strong: #2563eb;
+  --p-badge-bg: #dbeafe;  --p-badge-text: #1d4ed8;
+}
+/* Cuando la barra superior está en modo Runner, el perfil pasa a esmeralda */
+body:has(#role-switcher-bar.bg-emerald-600) #tab-perfil {
+  --p-from: #059669;  --p-via: #10b981;  --p-to: #14b8a6;
+  --p-soft: #ecfdf5;  --p-strong: #059669;
+}
+
+.perfil-hero   { background: linear-gradient(to bottom, var(--p-from), var(--p-via), var(--p-to)); }
+.perfil-icono  { background: var(--p-soft); color: var(--p-strong); }
+.perfil-camara { background: var(--p-strong); }
+
+/* Insignias: Alumno (azul) o Runner verificado (ámbar) */
+.perfil-badge-alumno {
+  display: inline-flex;
+  background: var(--p-badge-bg);
+  color: var(--p-badge-text);
+}
+.perfil-badge-runner {
+  display: none;
+  background: #fef3c7;
+  color: #92400e;
+}
+body:has(#role-switcher-bar.bg-emerald-600) #tab-perfil .perfil-badge-alumno { display: none; }
+body:has(#role-switcher-bar.bg-emerald-600) #tab-perfil .perfil-badge-runner { display: inline-flex; }
+
+/* Entrada escalonada de las secciones */
+@keyframes perfil-sube {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: none; }
+}
+#tab-perfil:not(.hidden) .perfil-anim { animation: perfil-sube 0.4s ease both; }
+#tab-perfil .perfil-contenido > .perfil-anim:nth-child(1) { animation-delay: 0.05s; }
+#tab-perfil .perfil-contenido > .perfil-anim:nth-child(2) { animation-delay: 0.12s; }
+#tab-perfil .perfil-contenido > .perfil-anim:nth-child(3) { animation-delay: 0.19s; }
+#tab-perfil .perfil-contenido > .perfil-anim:nth-child(4) { animation-delay: 0.26s; }
+@media (prefers-reduced-motion: reduce) {
+  #tab-perfil .perfil-anim { animation: none; }
+}

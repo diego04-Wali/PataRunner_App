@@ -724,60 +724,86 @@
         </div>
 
         <!-- TAB: PERFIL -->
-        <div id="tab-perfil" class="hidden w-full h-full pt-4 pb-24 overflow-y-auto px-5 space-y-4">
-            <div class="flex items-center gap-4 bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-                <div class="relative">
-                    <img id="profile-img-preview" src="https://ui-avatars.com/api/?name=Usuario&background=4f46e5&color=fff" class="w-16 h-16 rounded-full object-cover border-2 border-indigo-600 shadow" alt="Foto de perfil">
-                    <label for="input-foto-perfil" class="absolute bottom-0 right-0 bg-indigo-600 text-white p-1 rounded-full cursor-pointer hover:bg-indigo-700 transition shadow">
-                        <i data-lucide="camera" class="w-3.5 h-3.5"></i>
-                    </label>
-                    <input type="file" id="input-foto-perfil" accept="image/*" class="hidden" onchange="previsualizarFotoPerfil(event)">
-                </div>
-                <div class="min-w-0 flex-1">
-                    <h2 id="profile-display-name" class="font-bold text-slate-800 text-base truncate">Cargando...</h2>
-                    <p id="profile-display-carrera" class="text-xs text-slate-500 truncate">Estudiante UTP</p>
-                </div>
-            </div>
+<div id="tab-perfil" class="hidden w-full h-full pb-24 overflow-y-auto bg-slate-50">
 
-            <div class="space-y-3">
-                <button onclick="abrirModalEditarPerfil()" class="w-full flex items-center justify-between p-3.5 bg-white border border-slate-200 rounded-xl shadow-sm hover:bg-slate-50 transition-colors">
-                    <div class="flex items-center gap-3">
-                        <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold text-base shrink-0">✏️</div>
-                        <div class="text-left">
-                            <p class="text-xs font-bold text-slate-800">Editar mis datos</p>
-                            <p class="text-[10px] text-slate-400">Nombre, carrera profesional o contraseña</p>
-                        </div>
-                    </div>
-                    <span class="text-slate-300 font-bold text-xs">❯</span>
-                </button>
+  <!-- Cabecera con degradado del rol -->
+  <div class="perfil-hero relative h-28 rounded-b-[28px] overflow-hidden">
+    <div class="absolute -right-8 -top-8 w-36 h-36 rounded-full bg-white/10"></div>
+    <div class="absolute left-6 top-14 w-16 h-16 rounded-full bg-white/10"></div>
+  </div>
 
-                <button onclick="abrirModalReporte()" class="w-full flex items-center justify-between p-3.5 bg-white border border-slate-200 rounded-xl shadow-sm hover:bg-slate-50 transition-colors">
-                    <div class="flex items-center gap-3">
-                        <div class="w-9 h-9 rounded-xl bg-red-50 text-red-500 flex items-center justify-center font-bold text-base shrink-0">🚨</div>
-                        <div class="text-left">
-                            <p class="text-xs font-bold text-slate-800">Reportar un problema</p>
-                            <p class="text-[10px] text-slate-400">Envía incidencias al administrador</p>
-                        </div>
-                    </div>
-                    <span class="text-slate-300 font-bold text-xs">❯</span>
-                </button>
+  <!-- Avatar, nombre e insignia (el avatar sobresale de la cabecera) -->
+  <div class="px-5 -mt-14 flex flex-col items-center text-center">
+    <div class="relative">
+      <img id="profile-img-preview" src="https://ui-avatars.com/api/?name=Usuario&background=0f172a&color=fff&bold=true&size=200"
+           class="w-24 h-24 rounded-full object-cover border-4 border-white shadow-lg bg-white" alt="Foto de perfil">
+      <label for="input-foto-perfil"
+             class="perfil-camara absolute bottom-0 right-0 w-8 h-8 rounded-full text-white flex items-center justify-center cursor-pointer border-2 border-white shadow active:scale-90 transition-transform">
+        <i data-lucide="camera" class="w-4 h-4"></i>
+      </label>
+      <input type="file" id="input-foto-perfil" accept="image/*" class="hidden" onchange="previsualizarFotoPerfil(event)">
+    </div>
 
-                <div onclick="abrirModalResenaApp()" class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-sm flex items-center justify-between cursor-pointer hover:bg-slate-50 transition-colors">
-                    <div class="flex items-center gap-3">
-                        <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-500 flex items-center justify-center font-bold text-base shrink-0">⭐</div>
-                        <div class="text-left">
-                            <p class="text-xs font-bold text-slate-800">Calificar la aplicación</p>
-                            <p class="text-[10px] text-slate-400">Deja tu opinión sobre PataRunner</p>
-                        </div>
-                    </div>
-                    <span class="text-slate-300 font-bold text-xs">❯</span>
-                </div>
+    <h2 id="profile-display-name" class="font-display text-[19px] font-bold text-slate-900 mt-3 leading-tight">Cargando...</h2>
+    <p id="profile-display-carrera" class="text-[12px] text-slate-500 mt-0.5 max-w-[280px] leading-snug">Estudiante UTP</p>
 
-                <button id="logout-btn" class="w-full py-3 rounded-xl border border-red-200 text-red-600 font-medium text-[13px] bg-white hover:bg-red-50 transition-colors shadow-sm mt-2">
-                    Cerrar sesión
-                </button>
-            </div>
-        </div>
+    <!-- Insignia: se muestra una u otra según el rol -->
+    <span class="perfil-badge-alumno items-center gap-1 mt-2.5 text-[10.5px] font-bold px-3 py-1 rounded-full">
+      <i data-lucide="graduation-cap" class="w-3 h-3"></i> Alumno
+    </span>
+    <span class="perfil-badge-runner items-center gap-1 mt-2.5 text-[10.5px] font-bold px-3 py-1 rounded-full">
+      <i data-lucide="zap" class="w-3 h-3"></i> Runner verificado
+    </span>
+  </div>
+
+  <!-- Opciones agrupadas -->
+  <div class="perfil-contenido px-5 mt-6 space-y-5">
+
+    <div class="perfil-anim">
+      <p class="text-[10.5px] font-bold uppercase tracking-wider text-slate-400 mb-2 px-1">Mi cuenta</p>
+      <button onclick="abrirModalEditarPerfil()" class="w-full flex items-center gap-3 p-3.5 bg-white border border-slate-200 rounded-2xl shadow-sm active:scale-[0.99] transition-all text-left">
+        <span class="perfil-icono w-10 h-10 rounded-xl flex items-center justify-center shrink-0"><i data-lucide="user-pen" class="w-5 h-5"></i></span>
+        <span class="min-w-0 flex-1">
+          <span class="block text-[13px] font-bold text-slate-800">Editar mis datos</span>
+          <span class="block text-[11px] text-slate-400">Nombre, carrera profesional o contraseña</span>
+        </span>
+        <i data-lucide="chevron-right" class="w-4 h-4 text-slate-300 shrink-0"></i>
+      </button>
+    </div>
+
+    <div class="perfil-anim">
+      <p class="text-[10.5px] font-bold uppercase tracking-wider text-slate-400 mb-2 px-1">Ayuda</p>
+      <button onclick="abrirModalReporte()" class="w-full flex items-center gap-3 p-3.5 bg-white border border-slate-200 rounded-2xl shadow-sm active:scale-[0.99] transition-all text-left">
+        <span class="perfil-icono w-10 h-10 rounded-xl flex items-center justify-center shrink-0"><i data-lucide="flag" class="w-5 h-5"></i></span>
+        <span class="min-w-0 flex-1">
+          <span class="block text-[13px] font-bold text-slate-800">Reportar un problema</span>
+          <span class="block text-[11px] text-slate-400">Envía incidencias al administrador</span>
+        </span>
+        <i data-lucide="chevron-right" class="w-4 h-4 text-slate-300 shrink-0"></i>
+      </button>
+    </div>
+
+    <div class="perfil-anim">
+      <p class="text-[10.5px] font-bold uppercase tracking-wider text-slate-400 mb-2 px-1">Comunidad</p>
+      <button onclick="abrirModalResenaApp()" class="w-full flex items-center gap-3 p-3.5 bg-white border border-slate-200 rounded-2xl shadow-sm active:scale-[0.99] transition-all text-left">
+        <span class="perfil-icono w-10 h-10 rounded-xl flex items-center justify-center shrink-0"><i data-lucide="star" class="w-5 h-5"></i></span>
+        <span class="min-w-0 flex-1">
+          <span class="block text-[13px] font-bold text-slate-800">Calificar la aplicación</span>
+          <span class="block text-[11px] text-slate-400">Deja tu opinión sobre PataRunner</span>
+        </span>
+        <i data-lucide="chevron-right" class="w-4 h-4 text-slate-300 shrink-0"></i>
+      </button>
+    </div>
+
+    <div class="perfil-anim pt-1">
+      <button id="logout-btn" class="w-full py-3 rounded-2xl bg-red-50 border border-red-100 text-red-600 font-semibold text-[13px] hover:bg-red-100 active:scale-[0.99] transition-all flex items-center justify-center gap-2">
+        <i data-lucide="log-out" class="w-4 h-4"></i> Cerrar sesión
+      </button>
+      <p class="text-center text-[10.5px] text-slate-400 mt-3">PataRunner · Comunidad UTP</p>
+    </div>
+
+  </div>
+</div>
 
       </div>
 
