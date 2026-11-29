@@ -30,7 +30,12 @@ window.fetch = async function(url, config = {}) {
     const response = await originalFetch(url, config);
 
     // 3. Cierre de sesión automático si el token caducó o es inválido (401/403)
-    const esRutaAuth = typeof url === 'string' && url.includes('/api/auth/');
+    const esRutaAuth = typeof url === 'string' && (
+    url.includes('/api/auth/') ||
+    url.includes('/api/usuarios/login') ||
+    url.includes('/api/usuarios/registro') ||
+    url.includes('/api/usuarios/verificar-otp')
+);
     if ((response.status === 401 || response.status === 403) && token && !esRutaAuth && !sesionExpiradaMostrada) {
         sesionExpiradaMostrada = true;
         sessionStorage.clear();
