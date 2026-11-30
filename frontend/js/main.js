@@ -1692,7 +1692,7 @@ pedidosActivos.forEach(pedido => {
 
         const pill = esEnCamino
         ? `<span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-blue-700 bg-blue-50 border border-blue-100 px-2.5 py-1 rounded-full">
-               <i data-icono="caminando class="w-3 h-3"></i> En camino
+               <i data-icono="caminando" class="w-3 h-3"></i> En camino
            </span>`
         : `<span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-full">
                <span class="relative flex w-2 h-2">
@@ -3827,7 +3827,7 @@ function aplicarEstadoRunner() {
         botonAbrirPostulacion.innerHTML = `
             <span class="absolute -right-10 -top-10 w-36 h-36 rounded-full bg-white/20 blur-2xl pointer-events-none"></span>
             <span class="absolute -left-8 -bottom-12 w-32 h-32 rounded-full bg-cyan-300/25 blur-2xl pointer-events-none"></span>
-            <i data-icono="caminando class="runner-cta-bici absolute -right-2 bottom-10 w-24 h-24 text-white/[0.12] pointer-events-none"></i>
+            <i data-icono="caminando" class="runner-cta-bici absolute -right-2 bottom-10 w-24 h-24 text-white/[0.12] pointer-events-none"></i>
 
             <span class="relative flex items-center gap-3">
                 <span class="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-200 to-amber-400 text-slate-900 flex items-center justify-center shrink-0 shadow-lg shadow-amber-500/30">
@@ -4716,7 +4716,7 @@ async function cargarOperacionesAdmin(silencioso = false) {
                                 <p class="text-[11px] text-slate-600 font-medium">Productos: <span class="font-bold text-slate-800 font-mono-stat">S/ ${costoTotalProductos}</span></p>
                             </div>
                             <div class="flex items-center gap-1.5">
-                                <i data-icono="caminando class="w-3.5 h-3.5 text-emerald-500"></i>
+                                <i data-icono="caminando" class="w-3.5 h-3.5 text-emerald-500"></i>
                                 <p class="text-[11px] text-slate-600 font-medium">Propina: <span class="font-bold text-slate-800 font-mono-stat">S/ ${propina}</span></p>
                             </div>
                         </div>
