@@ -4,6 +4,9 @@ export const guardarOtpPendienteDB = async (telefono, codigo, datosRegistro) => 
     const { finalCodigo, finalEmail, finalNombre, finalPassword, carrera } = datosRegistro;
 
     await pool.query(
+         `DELETE FROM registros_pendientes
+         WHERE LOWER(correo_personal) = LOWER($1) OR UPPER(codigo_alumno) = UPPER($2)`,
+        [finalEmail, finalCodigo]
         `INSERT INTO codigos_otp (telefono, codigo, expira_en) 
          VALUES ($1, $2, NOW() + INTERVAL '10 minutes')`,
         [telefono || '000000000', codigo]
@@ -67,4 +70,28 @@ export const buscarUsuarioPorIdentificadorDB = async (identificador) => {
         [identificador]
     );
     return result.rows[0];
+};
+
+// Busca el registro pendiente más reciente de un correo y cuántos segundos pasaron desde el último envío
+export const buscarPendientePorCorreoDB = async (correo) => {
+    const result = await pool.query(
+        `SELECT *,
+                EXTRACT(EPOCH FROM (NOW() - (expira_en - INTERVAL '10 minutes')))::int AS segundos_desde_envio
+         FROM registros_pendientes
+         WHERE LOWER(correo_personal) = LOWER($1)
+         ORDER BY id_pendiente DESC
+         LIMIT 1`,
+        [correo]
+    );
+    return result.rows[0];
+};
+
+// Reemplaza el código anterior por uno nuevo y reinicia los 10 minutos
+export const actualizarOtpPendienteDB = async (id_pendiente, codigo) => {
+    await pool.query(
+        `UPDATE registros_pendientes
+         SET codigo_otp = $2, token_verificacion = $2, expira_en = NOW() + INTERVAL '10 minutes'
+         WHERE id_pendiente = $1`,
+        [id_pendiente, codigo]
+    );
 };

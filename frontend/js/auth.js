@@ -168,6 +168,8 @@ function configurarEventosAuth() {
                     // Mostrar modal OTP
                     const modalOTP = document.getElementById('modal-otp-whatsapp');
                     if (modalOTP) modalOTP.classList.remove('hidden');
+                    limpiarCamposOTP();
+iniciarCooldownReenvio(data.espera || 60);
 
                     Swal.fire({
                         title: '¡Código enviado!',
@@ -184,7 +186,7 @@ function configurarEventosAuth() {
                 console.error("Error al registrar:", error);
                 Swal.fire({ title: 'Error', text: 'Error de conexión con el servidor.', icon: 'error' });
             } finally {
-                btnRegister.textContent = "Enviar código de verificación";
+                btnRegister.textContent = "Enviar código al correo";
                 btnRegister.disabled = false;
             }
         });
@@ -245,37 +247,141 @@ function configurarEventosAuth() {
                 btnConfirmOTP.disabled = false;
             }
         });
+            // Botón "Reenviar código"
+    const btnResend = document.getElementById('btn-resend-otp');
+    if (btnResend) {
+        btnResend.addEventListener('click', async () => {
+            if (btnResend.disabled || !window.correoEnRegistro) return;
+
+            btnResend.disabled = true;
+            btnResend.textContent = 'Enviando...';
+
+            try {
+                const respuesta = await fetch('/api/usuarios/reenviar-otp', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ correo_personal: window.correoEnRegistro })
+                });
+                const data = await respuesta.json();
+
+                if (respuesta.ok) {
+                    limpiarCamposOTP();
+                    iniciarCooldownReenvio(data.espera || 60);
+                    Swal.fire({
+                        toast: true, position: 'top', icon: 'success',
+                        title: 'Nuevo código enviado a tu correo',
+                        showConfirmButton: false, timer: 2200
+                    });
+                } else if (respuesta.status === 429) {
+                    iniciarCooldownReenvio(data.espera || 60);
+                    Swal.fire({
+                        toast: true, position: 'top', icon: 'info',
+                        title: data.error, showConfirmButton: false, timer: 2200
+                    });
+                } else {
+                    habilitarReenvio();
+                    Swal.fire({ title: 'No se pudo reenviar', text: data.error || 'Inténtalo de nuevo.', icon: 'error', confirmButtonColor: '#2563eb' });
+                }
+            } catch (error) {
+                console.error('Error al reenviar OTP:', error);
+                habilitarReenvio();
+                Swal.fire({ title: 'Error de conexión', text: 'No se pudo conectar con el servidor.', icon: 'error', confirmButtonColor: '#2563eb' });
+            }
+        });
+    }
     }
 }
 
 // ==========================================
-// 3. AUTONAVEGACIÓN EN CAJAS DE TEXTO OTP
+// 3. CAJAS OTP: avanzar, retroceder, pegar y autocompletar
 // ==========================================
 function configurarEntradaOTP() {
-    const otpFields = document.querySelectorAll('.otp-field');
-    
-    otpFields.forEach((field, index) => {
-        field.addEventListener('keyup', (e) => {
-            if (e.key >= '0' && e.key <= '9') {
-                if (index < otpFields.length - 1) {
-                    otpFields[index + 1].focus();
-                }
-            } else if (e.key === 'Backspace') {
-                if (index > 0) {
-                    otpFields[index - 1].focus();
-                }
+    const campos = [...document.querySelectorAll('.otp-field')];
+
+    const repartir = (digitos, desde) => {
+        digitos.slice(0, campos.length - desde).split('').forEach((d, k) => {
+            campos[desde + k].value = d;
+        });
+        campos[Math.min(desde + digitos.length, campos.length - 1)].focus();
+    };
+
+    campos.forEach((campo, i) => {
+        campo.removeAttribute('maxlength');          // permite el autocompletado del celular
+        campo.setAttribute('inputmode', 'numeric');  // teclado numérico en móvil
+        campo.setAttribute('autocomplete', i === 0 ? 'one-time-code' : 'off');
+
+        campo.addEventListener('focus', () => campo.select());
+
+        campo.addEventListener('input', () => {
+            const digitos = campo.value.replace(/\D/g, '');
+            if (digitos.length > 1) { repartir(digitos, i); return; }
+            campo.value = digitos;
+            if (digitos && i < campos.length - 1) campos[i + 1].focus();
+        });
+
+        campo.addEventListener('keydown', (e) => {
+            if (e.key === 'Backspace' && !campo.value && i > 0) {
+                e.preventDefault();
+                campos[i - 1].value = '';
+                campos[i - 1].focus();
             }
+            if (e.key === 'Enter') document.getElementById('btn-confirm-otp')?.click();
+        });
+
+        campo.addEventListener('paste', (e) => {
+            e.preventDefault();
+            repartir((e.clipboardData.getData('text') || '').replace(/\D/g, ''), i);
         });
     });
 }
 
+function limpiarCamposOTP() {
+    const campos = document.querySelectorAll('.otp-field');
+    campos.forEach(c => c.value = '');
+    if (campos[0]) setTimeout(() => campos[0].focus(), 50);
+}
+
 // ==========================================
-// FUNCIONES DE SOPORTE Y NAVEGACIÓN
+// CUENTA REGRESIVA DEL BOTÓN "REENVIAR CÓDIGO"
 // ==========================================
+let temporizadorReenvio = null;
+
+function iniciarCooldownReenvio(segundos) {
+    const btn = document.getElementById('btn-resend-otp');
+    if (!btn) return;
+    clearInterval(temporizadorReenvio);
+
+    let restante = segundos;
+    const pintar = () => {
+        btn.disabled = true;
+        btn.textContent = `Reenviar en ${restante} s`;
+        btn.classList.add('text-slate-400', 'cursor-not-allowed');
+        btn.classList.remove('text-blue-600', 'hover:underline');
+    };
+    pintar();
+
+    temporizadorReenvio = setInterval(() => {
+        restante--;
+        if (restante <= 0) habilitarReenvio();
+        else pintar();
+    }, 1000);
+}
+
+function habilitarReenvio() {
+    clearInterval(temporizadorReenvio);
+    const btn = document.getElementById('btn-resend-otp');
+    if (!btn) return;
+    btn.disabled = false;
+    btn.textContent = 'Reenviar código';
+    btn.classList.remove('text-slate-400', 'cursor-not-allowed');
+    btn.classList.add('text-blue-600', 'hover:underline');
+}
+
 window.cerrarModalOTP = function() {
     const modalOTP = document.getElementById('modal-otp-whatsapp');
     if (modalOTP) modalOTP.classList.add('hidden');
     document.querySelectorAll('.otp-field').forEach(input => input.value = '');
+    habilitarReenvio();
 };
 
 function guardarSesion(token, usuario) {
