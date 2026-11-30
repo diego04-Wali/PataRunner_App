@@ -646,7 +646,7 @@ cart.push({ id: "favor_personalizado", category: "otro", name: text, price, qty:
     cartModal.classList.remove("flex");
   }
 
-  document.getElementById("cart-btn").addEventListener("click", openCartModal);
+  window.abrirCarrito = openCartModal; // lo usa el botón central de la barra
   document.getElementById("cart-close-btn").addEventListener("click", closeCartModal);
 
   cartItemsList.addEventListener("click", (e) => {

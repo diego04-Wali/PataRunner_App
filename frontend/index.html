@@ -303,12 +303,6 @@
                 <p class="font-display text-lg font-extrabold text-white leading-none tracking-tight">Pata<span class="text-cyan-200">Runner</span></p>
                 <p class="text-[10.5px] text-blue-100 mt-0.5 font-medium">De estudiante a estudiante</p>
               </div>
-              <div class="flex items-center gap-1.5 shrink-0">
-                <button id="cart-btn" class="flex items-center gap-1.5 bg-slate-900/90 hover:bg-slate-900 text-white text-[10.5px] font-bold px-2.5 py-1 rounded-full shadow-sm transition-all">
-                  <i data-lucide="shopping-bag" class="w-3.5 h-3.5 text-cyan-300"></i>
-                  <span id="cart-summary-text">Carrito</span>
-                </button>
-              </div>
             </div>
 
             <!-- Título Principal -->
@@ -896,7 +890,7 @@
 
           <!-- Botón flotante encajado dentro de la cuna -->
           <div class="relative flex justify-center items-start h-full">
-            <button id="nav-cart-fab" type="button" onclick="document.getElementById('cart-btn')?.click()"
+            <button id="nav-cart-fab" type="button" onclick="window.abrirCarrito && window.abrirCarrito()"
               class="nav-fab-cart -mt-[24px] w-[56px] h-[56px] rounded-full bg-slate-900 hover:bg-slate-800 active:scale-95 text-white shadow-[0_6px_16px_rgba(15,23,42,0.35)] flex items-center justify-center transition-all">
               <i data-lucide="shopping-bag" class="w-[22px] h-[22px] text-cyan-300"></i>
               <span id="nav-cart-badge" class="hidden absolute -top-0.5 -right-0.5 min-w-[19px] h-[19px] px-1 rounded-full bg-amber-400 text-slate-950 text-[10px] font-extrabold flex items-center justify-center shadow">0</span>
