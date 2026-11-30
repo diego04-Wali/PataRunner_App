@@ -1,40 +1,4 @@
-// ===== ÍCONO PERSONALIZADO: ALUMNO CAMINANDO (reemplaza a la bicicleta) =====
-const ICONO_CAMINANDO = `
-  <circle cx="13" cy="4" r="2"/>
-  <rect x="7.6" y="7.4" width="3.6" height="5.2" rx="1.3"/>
-  <path d="M12.6 7.2 11 13"/>
-  <path d="m12.3 8.8 2.3 2.4 2.4.5"/>
-  <path d="m11 13 2.6 3.5-.7 4.5"/>
-  <path d="m11 13-1.9 4.2L7 21"/>`;
 
-function pintarIconosCaminando(raiz = document) {
-  raiz.querySelectorAll('[data-icono="caminando"]').forEach((el) => {
-    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.setAttribute('viewBox', '0 0 24 24');
-    svg.setAttribute('fill', 'none');
-    svg.setAttribute('stroke', 'currentColor');
-    svg.setAttribute('stroke-width', el.getAttribute('stroke-width') || '2');
-    svg.setAttribute('stroke-linecap', 'round');
-    svg.setAttribute('stroke-linejoin', 'round');
-    svg.setAttribute('aria-hidden', 'true');
-    svg.setAttribute('class', `lucide icono-caminando ${el.getAttribute('class') || ''}`.trim());
-    svg.innerHTML = ICONO_CAMINANDO;
-    el.replaceWith(svg);
-  });
-}
-
-// Cada vez que se dibujan los íconos de Lucide, también se dibuja el alumno caminando
-if (window.lucide && !lucide.__caminandoListo) {
-  const crearOriginal = lucide.createIcons.bind(lucide);
-  lucide.createIcons = (...args) => {
-    const resultado = crearOriginal(...args);
-    pintarIconosCaminando();
-    return resultado;
-  };
-  lucide.__caminandoListo = true;
-}
-document.addEventListener('DOMContentLoaded', () => pintarIconosCaminando());
-window.pintarIconosCaminando = pintarIconosCaminando;
 
 // ===== VALIDADOR DE NOMBRES Y APELLIDOS =====
 // Devuelve { ok: true, valor } o { ok: false, mensaje }
