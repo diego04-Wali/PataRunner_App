@@ -435,3 +435,5 @@ function restaurarSesionInterfaz() {
         }
     }
 }
+
+window.iniciarCooldownReenvio = iniciarCooldownReenvio; // TEMPORAL para pruebas
