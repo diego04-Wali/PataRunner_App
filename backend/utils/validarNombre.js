@@ -42,6 +42,8 @@ function palabraSospechosa(w) {
   if (/(.{3,})\1/.test(w) && w.length >= 6) return 'patron_repetido';
   if (/(..)\1{2,}/.test(w)) return 'patron_repetido';
   if (w.length >= 4 && new Set(w).size <= 2 && !/(.)\1/.test(w)) return 'pocas_letras';
+  if (w.length >= 7 && new Set(w).size / w.length <= 0.4) return 'poca_variedad';
+  if (/[aeiouy]{4,}/.test(w)) return 'vocales';
   if (SECUENCIAS_TECLADO.some(s => w.includes(s))) return 'teclado';
 
   const grupos = w.match(/[^aeiouy]{2,}/g) || [];
