@@ -95,6 +95,10 @@ export const obtenerPedidosPendientesDB = async () => {
             u.nombre_completo AS alumno_nombre,
             u.foto_perfil AS alumno_foto,
             MAX(t.nombre) as tienda, 
+            MAX(t.direccion) AS tienda_direccion,
+            MAX(t.horario)   AS tienda_horario,
+            MAX(t.lat)       AS tienda_lat,
+            MAX(t.lng)       AS tienda_lng,
             COALESCE(
                 json_agg(
                     json_build_object(
