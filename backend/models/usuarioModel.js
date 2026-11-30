@@ -3,18 +3,22 @@ import pool from '../config/db.js';
 export const guardarOtpPendienteDB = async (telefono, codigo, datosRegistro) => {
     const { finalCodigo, finalEmail, finalNombre, finalPassword, carrera } = datosRegistro;
 
+    // Un solo registro pendiente por correo / código de alumno
     await pool.query(
-         `DELETE FROM registros_pendientes
+        `DELETE FROM registros_pendientes
          WHERE LOWER(correo_personal) = LOWER($1) OR UPPER(codigo_alumno) = UPPER($2)`,
         [finalEmail, finalCodigo]
-        `INSERT INTO codigos_otp (telefono, codigo, expira_en) 
+    );
+
+    await pool.query(
+        `INSERT INTO codigos_otp (telefono, codigo, expira_en)
          VALUES ($1, $2, NOW() + INTERVAL '10 minutes')`,
         [telefono || '000000000', codigo]
     );
 
     await pool.query(
-        `INSERT INTO registros_pendientes 
-        (codigo_alumno, correo_personal, nombre_completo, password_hash, carrera, token_verificacion, telefono, codigo_otp, expira_en) 
+        `INSERT INTO registros_pendientes
+        (codigo_alumno, correo_personal, nombre_completo, password_hash, carrera, token_verificacion, telefono, codigo_otp, expira_en)
         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW() + INTERVAL '10 minutes')`,
         [finalCodigo, finalEmail, finalNombre, finalPassword, carrera || '', codigo, telefono || '', codigo]
     );

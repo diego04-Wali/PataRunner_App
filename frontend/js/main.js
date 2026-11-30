@@ -1443,6 +1443,7 @@ async function cargarPedidosDisponibles() {
         // Consultamos la ruta GET que creaste en tu backend
         const respuesta = await fetch('/api/pedidos');
         const todos = await respuesta.json();
+        if (!respuesta.ok || !Array.isArray(todos)) return;
         const miId = JSON.parse(sessionStorage.getItem('usuario') || '{}').id_usuario;
         const pedidos = Array.isArray(todos)
     ? todos.filter(p => String(p.id_cliente) !== String(miId))
