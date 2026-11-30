@@ -6467,21 +6467,52 @@ window.addEventListener('DOMContentLoaded', async () => {
 
     if (esReset && tokenReset) {
         const { value: nuevaPassword, isConfirmed } = await Swal.fire({
-            title: 'Nueva Contraseña',
-            text: 'Ingresa tu nueva contraseña para la cuenta:',
-            input: 'password',
-            inputPlaceholder: 'Mínimo 6 caracteres',
-            inputAttributes: { autocapitalize: 'off', autocorrect: 'off' },
-            showCancelButton: false,
-            confirmButtonColor: '#2563eb',
-            confirmButtonText: 'Guardar nueva contraseña',
-            allowOutsideClick: false,
-            inputValidator: (value) => {
-                if (!value || value.length < 6) {
-                    return 'La contraseña debe tener al menos 6 caracteres.';
-                }
-            }
+    title: 'Nueva Contraseña',
+    html: `
+        <p class="text-[13px] text-slate-500 mb-3">Ingresa tu nueva contraseña para la cuenta:</p>
+        <div class="relative w-full max-w-xs mx-auto">
+            <input id="swal-nueva-password" type="password" placeholder="Mínimo 6 caracteres"
+                autocomplete="new-password" autocapitalize="off" autocorrect="off"
+                class="w-full border border-slate-300 p-3 pr-11 rounded-xl text-slate-900 bg-slate-50 text-[14px] focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <button type="button" id="swal-toggle-password" aria-label="Mostrar contraseña"
+                class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600">
+                <i data-lucide="eye" class="w-5 h-5"></i>
+            </button>
+        </div>`,
+    confirmButtonColor: '#2563eb',
+    confirmButtonText: 'Guardar nueva contraseña',
+    allowOutsideClick: false,
+    focusConfirm: false,
+    didOpen: () => {
+        const input = document.getElementById('swal-nueva-password');
+        const btn = document.getElementById('swal-toggle-password');
+        if (window.lucide) lucide.createIcons();
+        input.focus();
+
+        // Ojito: mostrar / ocultar
+        btn.addEventListener('click', () => {
+            const mostrar = input.type === 'password';
+            input.type = mostrar ? 'text' : 'password';
+            btn.setAttribute('aria-label', mostrar ? 'Ocultar contraseña' : 'Mostrar contraseña');
+            btn.innerHTML = `<i data-lucide="${mostrar ? 'eye-off' : 'eye'}" class="w-5 h-5"></i>`;
+            if (window.lucide) lucide.createIcons();
+            input.focus();
         });
+
+        // Enter para guardar
+        input.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') Swal.clickConfirm();
+        });
+    },
+    preConfirm: () => {
+        const valor = document.getElementById('swal-nueva-password').value;
+        if (!valor || valor.length < 6) {
+            Swal.showValidationMessage('La contraseña debe tener al menos 6 caracteres.');
+            return false;
+        }
+        return valor;
+    }
+});
 
         if (isConfirmed && nuevaPassword) {
             try {
