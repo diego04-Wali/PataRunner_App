@@ -1,3 +1,41 @@
+// ===== ÍCONO PERSONALIZADO: ALUMNO CAMINANDO (reemplaza a la bicicleta) =====
+const ICONO_CAMINANDO = `
+  <circle cx="13" cy="4" r="2"/>
+  <rect x="7.6" y="7.4" width="3.6" height="5.2" rx="1.3"/>
+  <path d="M12.6 7.2 11 13"/>
+  <path d="m12.3 8.8 2.3 2.4 2.4.5"/>
+  <path d="m11 13 2.6 3.5-.7 4.5"/>
+  <path d="m11 13-1.9 4.2L7 21"/>`;
+
+function pintarIconosCaminando(raiz = document) {
+  raiz.querySelectorAll('[data-icono="caminando"]').forEach((el) => {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', el.getAttribute('stroke-width') || '2');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('class', `lucide icono-caminando ${el.getAttribute('class') || ''}`.trim());
+    svg.innerHTML = ICONO_CAMINANDO;
+    el.replaceWith(svg);
+  });
+}
+
+// Cada vez que se dibujan los íconos de Lucide, también se dibuja el alumno caminando
+if (window.lucide && !lucide.__caminandoListo) {
+  const crearOriginal = lucide.createIcons.bind(lucide);
+  lucide.createIcons = (...args) => {
+    const resultado = crearOriginal(...args);
+    pintarIconosCaminando();
+    return resultado;
+  };
+  lucide.__caminandoListo = true;
+}
+document.addEventListener('DOMContentLoaded', () => pintarIconosCaminando());
+window.pintarIconosCaminando = pintarIconosCaminando;
+
 // ===== VALIDADOR DE NOMBRES Y APELLIDOS =====
 // Devuelve { ok: true, valor } o { ok: false, mensaje }
 const PARTICULAS = new Set(['de', 'del', 'la', 'las', 'los', 'y', 'e', 'da', 'di', 'van', 'von', 'san', 'santa', 'mc', 'mac', 'o', 'd', 'l']);
@@ -1690,7 +1728,7 @@ pedidosActivos.forEach(pedido => {
 
         const pill = esEnCamino
         ? `<span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-blue-700 bg-blue-50 border border-blue-100 px-2.5 py-1 rounded-full">
-               <i data-lucide="bike" class="w-3 h-3"></i> En camino
+               <i data-icono="caminando class="w-3 h-3"></i> En camino
            </span>`
         : `<span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-full">
                <span class="relative flex w-2 h-2">
@@ -3825,7 +3863,7 @@ function aplicarEstadoRunner() {
         botonAbrirPostulacion.innerHTML = `
             <span class="absolute -right-10 -top-10 w-36 h-36 rounded-full bg-white/20 blur-2xl pointer-events-none"></span>
             <span class="absolute -left-8 -bottom-12 w-32 h-32 rounded-full bg-cyan-300/25 blur-2xl pointer-events-none"></span>
-            <i data-lucide="bike" class="runner-cta-bici absolute -right-2 bottom-10 w-24 h-24 text-white/[0.12] pointer-events-none"></i>
+            <i data-icono="caminando class="runner-cta-bici absolute -right-2 bottom-10 w-24 h-24 text-white/[0.12] pointer-events-none"></i>
 
             <span class="relative flex items-center gap-3">
                 <span class="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-200 to-amber-400 text-slate-900 flex items-center justify-center shrink-0 shadow-lg shadow-amber-500/30">
@@ -4714,7 +4752,7 @@ async function cargarOperacionesAdmin(silencioso = false) {
                                 <p class="text-[11px] text-slate-600 font-medium">Productos: <span class="font-bold text-slate-800 font-mono-stat">S/ ${costoTotalProductos}</span></p>
                             </div>
                             <div class="flex items-center gap-1.5">
-                                <i data-lucide="bike" class="w-3.5 h-3.5 text-emerald-500"></i>
+                                <i data-icono="caminando class="w-3.5 h-3.5 text-emerald-500"></i>
                                 <p class="text-[11px] text-slate-600 font-medium">Propina: <span class="font-bold text-slate-800 font-mono-stat">S/ ${propina}</span></p>
                             </div>
                         </div>
