@@ -55,6 +55,29 @@ export const crearPedidoDB = async (datosPedido) => {
             }
         }
 
+                // ¿El pedido incluye productos de un local externo? (se decide en el servidor)
+        const ids = (carrito || []).map(i => parseInt(i.id_producto)).filter(n => Number.isInteger(n));
+        if (ids.length) {
+            const info = await client.query(
+                `SELECT t.tipo, t.id_tienda
+                 FROM productos pr JOIN tiendas t ON pr.id_tienda = t.id_tienda
+                 WHERE pr.id_producto = ANY($1::int[])`, [ids]);
+
+            const hayExterno = info.rows.some(r => r.tipo === 'externo');
+            const hayCampus  = info.rows.some(r => r.tipo !== 'externo');
+            const localesExt = new Set(info.rows.filter(r => r.tipo === 'externo').map(r => r.id_tienda));
+
+            if (hayExterno && hayCampus) throw new Error('No puedes mezclar productos del campus con un local externo.');
+            if (localesExt.size > 1)     throw new Error('Un pedido externo solo puede incluir un local a la vez.');
+
+            if (hayExterno) {
+                await client.query(
+                    `UPDATE pedidos
+                     SET externo = true, pago_estado = 'pendiente_precio', metodo_pago = 'Yape/Plin (pago adelantado)'
+                     WHERE id_pedido = $1`, [idPedido]);
+            }
+        }
+
         await client.query('COMMIT');
         return idPedido;
     } catch (error) {
