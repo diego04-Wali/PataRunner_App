@@ -1,5 +1,6 @@
 import jwt from 'jsonwebtoken';
 import { guardarOtpPendienteDB, verificarOtpDB, buscarUsuarioPorIdentificadorDB } from '../models/usuarioModel.js';
+import { validarNombreCompleto } from '../utils/validarNombre.js';
 
 export const registrarUsuario = async (req, res) => {
     try {
@@ -14,9 +15,14 @@ export const registrarUsuario = async (req, res) => {
         const finalEmail = correo_personal || correo || email;
         const finalTelefono = telefono || celular;
         const finalPassword = password || contrasena || password_hash;
-        const finalNombre = nombre_completo || nombreCompleto || `${nombres || ''} ${apellidos || ''}`.trim();
+        let finalNombre = nombre_completo || nombreCompleto || `${nombres || ''} ${apellidos || ''}`.trim();
 
         if (!finalCodigo || !finalEmail || !finalPassword) {
+                    const validacionNombre = validarNombreCompleto(finalNombre);
+        if (!validacionNombre.ok) {
+            return res.status(400).json({ success: false, error: validacionNombre.mensaje });
+        }
+        finalNombre = validacionNombre.valor;   // ya formateado: "María José Quispe Mamani"
             return res.status(400).json({ 
                 success: false, 
                 error: 'Faltan datos obligatorios (código, correo personal o contraseña).' 

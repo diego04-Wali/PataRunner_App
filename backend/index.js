@@ -12,6 +12,7 @@ import authRoutes from './routes/authRoutes.js';
 import pedidoRoutes from './routes/pedidoRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
 import { autenticar, soloRol, soloPropio } from './middleware/autenticar.js';
+import { validarNombreCompleto } from './utils/validarNombre.js';
 
 if (!process.env.JWT_SECRET) {
     console.error('Falta la variable JWT_SECRET. El servidor no arranca sin ella.');
@@ -902,12 +903,17 @@ app.put('/api/usuarios/perfil', async (req, res) => {
             return res.status(400).json({ error: 'El nombre y la carrera son obligatorios.' });
         }
 
+        const validacionNombre = validarNombreCompleto(nombre);
+        if (!validacionNombre.ok) {
+            return res.status(400).json({ error: validacionNombre.mensaje });
+        }
+
         const result = await pool.query(
             `UPDATE usuarios 
              SET nombre_completo = $1, carrera = $2 
              WHERE id_usuario = $3 
              RETURNING id_usuario, nombre_completo, carrera, codigo_alumno`,
-            [nombre, carrera, id_usuario]
+            [validacionNombre.valor, carrera, id_usuario]
         );
 
         if (result.rowCount === 0) {

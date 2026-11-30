@@ -130,7 +130,13 @@ function configurarEventosAuth() {
                 return;
             }
 
-            const nombreCompleto = `${nombres} ${apellidos}`;
+            const validacionNombre = window.validarNombreYApellido(nombres, apellidos);
+            if (!validacionNombre.ok) {
+                Swal.fire({ title: 'Revisa tu nombre', text: validacionNombre.mensaje, icon: 'warning', confirmButtonColor: '#2563eb', confirmButtonText: 'Entendido' });
+                return;
+            }
+
+            const nombreCompleto = `${validacionNombre.nombres} ${validacionNombre.apellidos}`;
 
             try {
                 btnRegister.textContent = "Enviando código a correo...";
