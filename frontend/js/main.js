@@ -1557,7 +1557,7 @@ async function aceptarPedido(id_pedido) {
         text: `¿Estás seguro de que quieres aceptar el pedido #${id_pedido}?`,
         icon: 'question',
         showCancelButton: true,
-        confirmButtonColor: '#2563eb',
+        confirmButtonColor: '#f59e0b',
         cancelButtonColor: '#64748b',
         confirmButtonText: 'Sí, aceptar',
         cancelButtonText: 'Cancelar'
@@ -1684,7 +1684,7 @@ pedidosActivos.forEach(pedido => {
     const iniciales = inicialesDeNombre(nombreRunner);
         // Colores por estado: Pendiente = ámbar, En camino = azul
     const t = esEnCamino
-        ? { borde: 'border-blue-100', franja: 'from-blue-600 to-cyan-400', pin: 'text-blue-600' }
+        ? { borde: 'border-blue-200', franja: 'from-blue-600 to-cyan-400', pin: 'text-blue-600' }
         : { borde: 'border-amber-200', franja: 'from-amber-400 to-orange-400', pin: 'text-amber-600' };
 
         const pill = esEnCamino
@@ -1725,9 +1725,9 @@ pedidosActivos.forEach(pedido => {
                    class="w-full mt-4 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-700 hover:to-cyan-600 text-white text-[13px] font-bold flex items-center justify-center gap-2 shadow-md shadow-blue-500/30 active:scale-[0.98] transition">
                <i data-lucide="message-circle" class="w-4 h-4"></i> Chatear con tu Runner
            </button>`
-        : `<div class="w-full mt-4 py-3 rounded-xl bg-slate-100 text-slate-400 text-[12.5px] font-semibold flex items-center justify-center gap-2 cursor-not-allowed">
-               <i data-lucide="lock" class="w-3.5 h-3.5"></i> Chat disponible al aceptar
-           </div>`;
+        : `<div class="w-full mt-4 py-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-700 text-[12.5px] font-semibold flex items-center justify-center gap-2 cursor-not-allowed">
+       <i data-lucide="lock" class="w-3.5 h-3.5"></i> Chat disponible al aceptar
+   </div>`;
 
     // Cancelar: enlace rojo centrado
     const botonCancelar = pedido.estado === 'Pendiente'
@@ -1809,9 +1809,9 @@ async function cargarEntregasActivas() {
                 : `<div class="w-11 h-11 rounded-full bg-gradient-to-br from-blue-600 to-cyan-500 text-white font-display font-bold text-sm flex items-center justify-center shadow-sm">${esc(iniciales)}</div>`;
 
             return `
-            <div class="runner-order-card relative overflow-hidden rounded-2xl border border-amber-200 bg-white p-4 pt-5 mb-3"
-                 data-student="${esc(nombre)}" data-foto="${esc(foto)}" data-item="Pedido #${id}" data-route="${esc(destino)}">
-                <div class="h-1.5 bg-gradient-to-r from-blue-600 via-blue-500 to-cyan-400"></div>
+            <div class="runner-order-card relative overflow-hidden rounded-2xl border border-blue-200 bg-white shadow-md shadow-blue-100 mb-3"
+     data-student="${esc(nombre)}" data-foto="${esc(foto)}" data-item="Pedido #${id}" data-route="${esc(destino)}">
+    <div class="h-1.5 bg-gradient-to-r from-blue-600 via-blue-500 to-cyan-400"></div>
                 <div class="p-4">
                     <div class="flex items-center justify-between">
                         <span class="inline-flex items-center gap-1.5 text-[11px] font-bold text-blue-700 bg-blue-50 border border-blue-100 px-2.5 py-1 rounded-full">
@@ -1842,13 +1842,13 @@ async function cargarEntregasActivas() {
 
                     <div class="flex gap-2 mt-4">
                         <button type="button" onclick="openChatModal({ id_pedido: ${id}, ...this.closest('.runner-order-card').dataset })"
-                            class="flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border border-blue-200 text-blue-700 bg-white text-[13px] font-semibold hover:bg-blue-50 active:scale-95 transition">
+                            class="flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border border-cyan-200 text-blue-700 bg-cyan-50/60 text-[13px] font-semibold hover:bg-cyan-50 active:scale-95 transition">
                             <i data-lucide="message-square" class="w-4 h-4"></i> Chat
                         </button>
                         <button type="button" onclick="marcarEntregado(${id})"
-                            class="flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 text-white text-[13px] font-bold shadow-md shadow-emerald-500/30 hover:brightness-105 active:scale-95 transition">
-                            <i data-lucide="check-circle-2" class="w-4 h-4"></i> Marcar entregado
-                        </button>
+    class="flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 text-white text-[13px] font-bold shadow-md shadow-blue-500/30 hover:brightness-105 active:scale-95 transition">
+    <i data-lucide="check-circle-2" class="w-4 h-4"></i> Marcar entregado
+</button>
                     </div>
 
                     <button type="button" onclick="anularPedido(${id})"
@@ -2537,14 +2537,14 @@ async function cargarPedidosPendientes() {
              detallesHTML += `
                 <div class="flex justify-between items-center text-[11.5px] font-bold text-slate-800 mt-2 pt-2 border-t border-slate-200">
                     <span>Total de productos:</span>
-                    <span class="font-mono-stat text-blue-600 shrink-0 whitespace-nowrap">S/ ${sumaTotal.toFixed(2)}</span>
+                    <span class="font-mono-stat text-amber-600 shrink-0 whitespace-nowrap">S/ ${sumaTotal.toFixed(2)}</span>
                 </div>
              `;
         }
         // --------------------------------------------------------
 
         const tarjeta = `
-<div class="runner-order-card rounded-2xl border border-slate-100 p-4 mb-3"
+        <div class="runner-order-card relative overflow-hidden rounded-2xl border border-amber-200 bg-white shadow-md shadow-amber-100/60 p-4 pt-5 mb-3"
      data-student="${pedido.alumno_nombre || pedido.nombres || 'Alumno'}"
      data-foto="${pedido.alumno_foto || pedido.foto_perfil || pedido.foto || pedido.avatar || pedido.imagen || ''}"
      data-item="Pedido #${pedido.id_pedido}"
@@ -2570,8 +2570,8 @@ async function cargarPedidosPendientes() {
             ${alertaLogistica}
 
             <!-- CONTENEDOR DE PRODUCTOS A COMPRAR (NUEVO) -->
-            <div class="mb-3 p-3 bg-slate-50 rounded-xl border border-slate-100">
-                <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wide mb-2">A comprar:</p>
+            <div class="mb-3 p-3 bg-amber-50/60 rounded-xl border border-amber-100">
+    <p class="text-[10px] font-bold text-amber-700/70 uppercase tracking-wide mb-2">A comprar:</p>
                 ${detallesHTML}
             </div>
 
@@ -2579,14 +2579,14 @@ async function cargarPedidosPendientes() {
                 Pago con: ${pedido.metodo_pago}
             </p>
 
-            <div class="flex items-center justify-between mt-3 border-t border-slate-50 pt-3">
-                <span class="font-mono-stat text-[14px] font-semibold text-blue-600">
-                    Propina: S/ ${parseFloat(pedido.tarifa_entrega).toFixed(2)}
-                </span>
-                <button onclick="aceptarPedido(${pedido.id_pedido})" class="text-[12px] font-semibold px-4 py-1.5 rounded-full bg-blue-600 text-white hover:bg-blue-700 transition-colors">
-                    Aceptar
-                </button>
-            </div>
+            <div class="flex items-center justify-between mt-3 border-t border-amber-100 pt-3">
+    <span class="font-mono-stat text-[14px] font-semibold text-amber-600">
+        Propina: S/ ${parseFloat(pedido.tarifa_entrega).toFixed(2)}
+    </span>
+    <button onclick="aceptarPedido(${pedido.id_pedido})" class="text-[12px] font-bold px-4 py-1.5 rounded-full bg-gradient-to-r from-amber-500 to-orange-400 hover:from-amber-600 hover:to-orange-500 text-white shadow-md shadow-amber-500/30 active:scale-95 transition">
+        Aceptar
+    </button>
+</div>
         </div>
         `;
         
