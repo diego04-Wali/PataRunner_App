@@ -508,9 +508,23 @@ cart.push({ id: "favor_personalizado", category: "otro", name: text, price, qty:
     cartHintText.classList.toggle("hidden", ok);
 }
 
+    function aplicarModoExternoCarrito() {
+    const esExterno = cart.length > 0 && !!cart[0].externo;
+    const recordatorio = document.getElementById("cart-reminder-box");
+    const bloquePago   = document.getElementById("cart-payment-block");
+    const avisoExterno = document.getElementById("cart-externo-box");
+    const etiquetaTotal = document.getElementById("cart-total-label");
+
+    if (recordatorio)  recordatorio.classList.toggle("hidden", esExterno);
+    if (bloquePago)    bloquePago.classList.toggle("hidden", esExterno);
+    if (avisoExterno)  avisoExterno.classList.toggle("hidden", !esExterno);
+    if (etiquetaTotal) etiquetaTotal.textContent = esExterno ? "Total estimado" : "Total a cobrar";
+  }
+
   function renderCartModalContents() {
     renderCartItemsList();
     updateCartTotals();
+    aplicarModoExternoCarrito();
   }
 
   function openCartModal() {
@@ -2318,20 +2332,23 @@ async function cargarPedidosPendientes() {
         
         let alertaLogistica = ''; 
         
-                const esExterno = pedido.externo === true;
+                    const esExterno = pedido.externo === true;
 
         if (esExterno) {
-            const enlaceMapa = (pedido.tienda_lat && pedido.tienda_lng)
-                ? `https://www.google.com/maps/search/?api=1&query=${pedido.tienda_lat},${pedido.tienda_lng}`
+            const enlaceRuta = (pedido.tienda_lat && pedido.tienda_lng)
+                ? `https://www.google.com/maps/dir/?api=1&destination=${pedido.tienda_lat},${pedido.tienda_lng}&travelmode=walking`
                 : '';
             alertaLogistica = `
-            <div class="mt-2 mb-2 bg-slate-900 rounded-xl p-3 text-white">
-                <p class="text-[10px] font-bold uppercase tracking-wider text-cyan-300">📍 Pedido externo · fuera del campus</p>
-                <p class="text-[13px] font-bold mt-1">${pedido.tienda || 'Local externo'}</p>
-                ${pedido.tienda_direccion ? `<p class="text-[11px] text-slate-300 mt-0.5 leading-snug">${pedido.tienda_direccion}</p>` : ''}
-                ${pedido.tienda_horario ? `<p class="text-[11px] text-slate-400 mt-0.5">Horario: ${pedido.tienda_horario}</p>` : ''}
-                <p class="text-[11px] text-amber-300 mt-2 leading-snug">No compres hasta que el alumno te pague y te envíe el comprobante.</p>
-                ${enlaceMapa ? `<a href="${enlaceMapa}" target="_blank" rel="noopener" class="mt-2.5 inline-flex items-center gap-1.5 bg-cyan-400 text-slate-900 text-[11.5px] font-bold px-3 py-1.5 rounded-lg active:scale-95 transition">Cómo llegar →</a>` : ''}
+            <div class="mt-2 mb-2 rounded-xl border border-emerald-200 bg-emerald-50/70 p-3">
+                <p class="text-[10px] font-bold uppercase tracking-wider text-emerald-700">📍 Pedido externo · fuera del campus</p>
+                <p class="text-[13px] font-bold text-slate-900 mt-1">${pedido.tienda || 'Local externo'}</p>
+                ${pedido.tienda_direccion ? `<p class="text-[11px] text-slate-600 mt-0.5 leading-snug">${pedido.tienda_direccion}</p>` : ''}
+                ${pedido.tienda_horario ? `<p class="text-[11px] text-slate-500 mt-0.5">Horario: ${pedido.tienda_horario}</p>` : ''}
+                <div class="mt-2 flex items-start gap-1.5 rounded-lg bg-amber-50 border border-amber-200 px-2.5 py-2">
+                    <span class="text-[12px] shrink-0">⚠️</span>
+                    <p class="text-[11px] text-amber-900 leading-snug font-medium">No compres hasta que el alumno te pague y te envíe el comprobante.</p>
+                </div>
+                ${enlaceRuta ? `<a href="${enlaceRuta}" target="_blank" rel="noopener" class="mt-2.5 w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r from-emerald-600 to-teal-500 text-white text-[12px] font-bold px-3 py-2 shadow-sm active:scale-[0.98] transition">Cómo llegar →</a>` : ''}
             </div>`;
         } else if (ubicacionTexto.includes('torre b')) {
             // Filtro 2: Si es de "Listo" (Alerta Roja - Compra obligatoria en Torre A)

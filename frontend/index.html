@@ -1017,21 +1017,34 @@
                 <input id="cart-fee-input" type="number" min="0.5" step="0.5" placeholder="3.50" class="flex-1 bg-transparent outline-none text-[16px] font-mono-stat font-bold text-slate-900" />
               </div>
               <p class="text-[11px] text-slate-500 mt-1 mb-2">Tú decides cuánto pagar por la entrega.</p>
-              <div class="bg-blue-50 border border-blue-100 rounded-lg p-2.5 flex items-start gap-2 mt-2 mb-3">
+                            <div id="cart-reminder-box" class="bg-blue-50 border border-blue-100 rounded-lg p-2.5 flex items-start gap-2 mt-2 mb-3">
                   <span class="text-[14px] shrink-0">💡</span>
                   <p class="text-[10.5px] text-blue-800 leading-tight">
                       <span class="font-semibold">Un pequeño recordatorio:</span> Si tu pedido incluye productos de <span class="font-bold">diferentes tiendas</span>, tu Runner tendrá que caminar más para recolectarlos. ¡Considera una tarifa justa por su esfuerzo! 💙
                   </p>
-              </div>              
-              <p class="text-[10.5px] font-semibold text-slate-500 uppercase tracking-wide mb-1 mt-3">Método de pago</p>
-              <select id="cart-payment-input" class="w-full text-[13px] bg-white border border-slate-200 rounded-xl px-3 py-2.5 outline-none text-slate-700 mb-3">
-                  <option value="Efectivo">Efectivo</option>
-                  <option value="Yape">Yape</option>
-                  <option value="Plin">Plin</option>
-              </select>
+              </div>
+
+              <div id="cart-externo-box" class="hidden mt-2 mb-3">
+                  <div class="bg-amber-50 border border-amber-200 rounded-lg p-2.5">
+                      <p class="text-[10px] font-bold uppercase tracking-wider text-amber-700">📍 Pedido externo · pago adelantado</p>
+                      <p class="text-[11px] text-amber-900 leading-snug mt-1">
+                          Pagas por <span class="font-bold">Yape o Plin</span> a tu Runner <span class="font-bold">antes</span> de que compre. Te enviará el precio real y su número por el chat.
+                      </p>
+                      <p class="text-[10.5px] text-amber-800/80 leading-snug mt-1">Los precios son referenciales: el total final lo confirma el Runner en el local.</p>
+                  </div>
+              </div>
+
+              <div id="cart-payment-block">
+                  <p class="text-[10.5px] font-semibold text-slate-500 uppercase tracking-wide mb-1 mt-3">Método de pago</p>
+                  <select id="cart-payment-input" class="w-full text-[13px] bg-white border border-slate-200 rounded-xl px-3 py-2.5 outline-none text-slate-700 mb-3">
+                      <option value="Efectivo">Efectivo</option>
+                      <option value="Yape">Yape</option>
+                      <option value="Plin">Plin</option>
+                  </select>
+              </div>
             </div>
             <div class="flex items-center justify-between px-1 mb-2">
-              <span class="text-[13px] font-semibold text-slate-700">Total a cobrar</span>
+              <span id="cart-total-label" class="text-[13px] font-semibold text-slate-700">Total a cobrar</span>
               <span id="cart-total-text" class="font-mono-stat text-[18px] font-bold text-blue-600">S/ 0.00</span>
             </div>
           </div>
