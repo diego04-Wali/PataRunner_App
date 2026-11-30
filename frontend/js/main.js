@@ -1495,16 +1495,15 @@ async function cargarPedidosDisponibles() {
         }
         // --------------------------------------------------------
 
-        const tarjeta = `
-    <div class="runner-order-card rounded-2xl border border-slate-100 p-4 mb-3 shadow-sm"
-         data-student="${pedido.alumno_nombre || pedido.nombres || 'Alumno'}"
-        data-foto="${pedido.alumno_foto || pedido.foto_perfil || pedido.foto || pedido.avatar || pedido.imagen || ''}"
-         data-item="Pedido #${pedido.id_pedido}"
-         data-route="${pedido.ubicacion_entrega || ''}"
+                const tarjeta = `
+    <div class="runner-order-card relative overflow-hidden rounded-2xl border border-amber-200 bg-white p-4 pt-5 mb-3 shadow-sm"
+         data-student="..."
+         ...
          data-price="${tarifaFormateada}">
+                <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-amber-400 to-orange-400"></div>
                 <div class="flex items-center justify-between mb-3">
                     <span class="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500">
-                        <i data-lucide="package" class="w-3.5 h-3.5 text-blue-600"></i> Pedido #${pedido.id_pedido}
+                        <i data-lucide="package" class="w-3.5 h-3.5 text-amber-600"></i> Pedido #${pedido.id_pedido}
                     </span>
                     <span class="card-time text-[11px] font-mono-stat text-slate-400">${pedido.metodo_pago}</span>
                 </div>
@@ -1683,14 +1682,20 @@ pedidosActivos.forEach(pedido => {
     const lugarSafe = (pedido.ubicacion_entrega || '').replace(/'/g, "\\'");
     const foto = (pedido.runner_foto || '').trim();
     const iniciales = inicialesDeNombre(nombreRunner);
+        // Colores por estado: Pendiente = ámbar, En camino = azul
+    const t = esEnCamino
+        ? { borde: 'border-blue-100', franja: 'from-blue-600 to-cyan-400', pin: 'text-blue-600' }
+        : { borde: 'border-amber-200', franja: 'from-amber-400 to-orange-400', pin: 'text-amber-600' };
 
-    // Píldora de estado: verde en camino / azul pendiente
-    const pill = esEnCamino
+        const pill = esEnCamino
         ? `<span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-blue-700 bg-blue-50 border border-blue-100 px-2.5 py-1 rounded-full">
-           <span class="w-2 h-2 rounded-full bg-blue-600"></span> En camino
-       </span>`
-        : `<span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-blue-700 bg-blue-50 border border-blue-100 px-2.5 py-1 rounded-full">
-               <i data-lucide="loader" class="w-3 h-3 animate-spin"></i> Pendiente
+               <i data-lucide="bike" class="w-3 h-3"></i> En camino
+           </span>`
+        : `<span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-full">
+               <span class="relative flex w-2 h-2">
+                   <span class="animate-ping absolute inline-flex w-full h-full rounded-full bg-amber-400 opacity-75"></span>
+                   <span class="relative inline-flex w-2 h-2 rounded-full bg-amber-500"></span>
+               </span> Pendiente
            </span>`;
 
     // Fila del Runner (o "buscando" si aún no hay)
@@ -1705,7 +1710,7 @@ pedidosActivos.forEach(pedido => {
                </div>
            </div>`
         : `<div class="flex items-center gap-3 mt-4">
-               <div class="w-11 h-11 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+               <div class="w-11 h-11 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
                    <i data-lucide="search" class="w-5 h-5"></i>
                </div>
                <div class="min-w-0">
@@ -1730,9 +1735,9 @@ pedidosActivos.forEach(pedido => {
         : `<button onclick="mostrarAvisoNoSePuedeCancelar()" class="block mx-auto mt-3 text-[13px] font-semibold text-red-400 hover:text-red-500 transition-colors">Cancelar pedido</button>`;
 
     const tarjeta = `
-<div class="relative overflow-hidden rounded-2xl bg-white border border-blue-100 shadow-md p-4 pt-5 mb-3">
+    <div class="relative overflow-hidden rounded-2xl bg-white border ${t.borde} shadow-md p-4 pt-5 mb-3">
     <!-- Línea de acento arriba -->
-    <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-blue-600 to-cyan-400"></div>
+    <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r ${t.franja}"></div>
 
     <div class="flex items-center justify-between">
         ${pill}
@@ -1743,7 +1748,7 @@ pedidosActivos.forEach(pedido => {
 
     <!-- Destino -->
     <div class="flex items-center gap-2.5 mt-3 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5">
-        <i data-lucide="map-pin" class="w-4 h-4 text-blue-600 shrink-0"></i>
+        <i data-lucide="map-pin" class="w-4 h-4 ${t.pin} shrink-0"></i>
         <div class="min-w-0">
             <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Entregar en</p>
             <p class="text-[13px] font-semibold text-slate-900 leading-tight break-words">${pedido.ubicacion_entrega}</p>
@@ -1801,18 +1806,18 @@ async function cargarEntregasActivas() {
 
             const avatar = foto
                 ? `<img src="${esc(foto)}" alt="" class="w-11 h-11 rounded-full object-cover border-2 border-white shadow-sm">`
-                : `<div class="w-11 h-11 rounded-full bg-gradient-to-br from-emerald-500 to-teal-500 text-white font-display font-bold text-sm flex items-center justify-center shadow-sm">${esc(iniciales)}</div>`;
+                : `<div class="w-11 h-11 rounded-full bg-gradient-to-br from-blue-600 to-cyan-500 text-white font-display font-bold text-sm flex items-center justify-center shadow-sm">${esc(iniciales)}</div>`;
 
             return `
-            <div class="runner-order-card relative overflow-hidden rounded-3xl bg-white border border-emerald-100 shadow-[0_8px_24px_-12px_rgba(5,150,105,0.35)]"
+            <div class="runner-order-card relative overflow-hidden rounded-2xl border border-amber-200 bg-white p-4 pt-5 mb-3"
                  data-student="${esc(nombre)}" data-foto="${esc(foto)}" data-item="Pedido #${id}" data-route="${esc(destino)}">
-                <div class="h-1.5 bg-gradient-to-r from-emerald-500 via-emerald-400 to-teal-400"></div>
+                <div class="h-1.5 bg-gradient-to-r from-blue-600 via-blue-500 to-cyan-400"></div>
                 <div class="p-4">
                     <div class="flex items-center justify-between">
-                        <span class="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-100 px-2.5 py-1 rounded-full">
+                        <span class="inline-flex items-center gap-1.5 text-[11px] font-bold text-blue-700 bg-blue-50 border border-blue-100 px-2.5 py-1 rounded-full">
                             <span class="relative flex w-2 h-2">
-                                <span class="animate-ping absolute inline-flex w-full h-full rounded-full bg-emerald-400 opacity-75"></span>
-                                <span class="relative inline-flex w-2 h-2 rounded-full bg-emerald-500"></span>
+                                <span class="animate-ping absolute inline-flex w-full h-full rounded-full bg-blue-400 opacity-75"></span>
+                                <span class="relative inline-flex w-2 h-2 rounded-full bg-blue-500"></span>
                             </span>
                             En camino
                         </span>
@@ -1828,7 +1833,7 @@ async function cargarEntregasActivas() {
                     </div>
 
                     <div class="flex items-start gap-2.5 mt-3 bg-slate-50 border border-slate-100 rounded-2xl px-3 py-2.5">
-                        <i data-lucide="map-pin" class="w-4 h-4 text-emerald-600 mt-0.5 shrink-0"></i>
+                        <i data-lucide="map-pin" class="w-4 h-4 text-blue-600 mt-0.5 shrink-0"></i>
                         <div class="min-w-0">
                             <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Llevar a</p>
                             <p class="text-[13px] font-semibold text-slate-800 leading-snug">${esc(destino)}</p>
@@ -1837,7 +1842,7 @@ async function cargarEntregasActivas() {
 
                     <div class="flex gap-2 mt-4">
                         <button type="button" onclick="openChatModal({ id_pedido: ${id}, ...this.closest('.runner-order-card').dataset })"
-                            class="flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border border-emerald-200 text-emerald-700 bg-white text-[13px] font-semibold hover:bg-emerald-50 active:scale-95 transition">
+                            class="flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border border-blue-200 text-blue-700 bg-white text-[13px] font-semibold hover:bg-blue-50 active:scale-95 transition">
                             <i data-lucide="message-square" class="w-4 h-4"></i> Chat
                         </button>
                         <button type="button" onclick="marcarEntregado(${id})"
@@ -1858,7 +1863,7 @@ async function cargarEntregasActivas() {
             <div class="pt-5 pb-1 space-y-3">
                 <div class="flex items-center justify-between px-1">
                     <p class="font-display text-[15px] font-bold text-slate-900">Entrega en curso</p>
-                    <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-100">
+                    <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-100">
                         ${entregas.length} ${entregas.length === 1 ? 'activa' : 'activas'}
                     </span>
                 </div>
@@ -2545,13 +2550,17 @@ async function cargarPedidosPendientes() {
      data-item="Pedido #${pedido.id_pedido}"
      data-route="${pedido.ubicacion_entrega || ''}"
      data-price="${parseFloat(pedido.tarifa_entrega).toFixed(2)}">
+     <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-amber-400 to-orange-400"></div>
             <div class="flex items-center justify-between mb-2">
                 <span class="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500">
                     Pedido #${pedido.id_pedido}
                 </span>
-                <span class="text-[11px] font-semibold text-blue-600 bg-blue-50 px-2 py-0.5 rounded">
-                    Pendiente
-                </span>
+                <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-full">
+    <span class="relative flex w-2 h-2">
+        <span class="animate-ping absolute inline-flex w-full h-full rounded-full bg-amber-400 opacity-75"></span>
+        <span class="relative inline-flex w-2 h-2 rounded-full bg-amber-500"></span>
+    </span> Pendiente
+</span>
             </div>
 
             <p class="text-[13.5px] font-semibold text-slate-900 mb-1">
