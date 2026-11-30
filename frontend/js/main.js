@@ -2318,7 +2318,22 @@ async function cargarPedidosPendientes() {
         
         let alertaLogistica = ''; 
         
-        if (ubicacionTexto.includes('torre b')) {
+                const esExterno = pedido.externo === true;
+
+        if (esExterno) {
+            const enlaceMapa = (pedido.tienda_lat && pedido.tienda_lng)
+                ? `https://www.google.com/maps/search/?api=1&query=${pedido.tienda_lat},${pedido.tienda_lng}`
+                : '';
+            alertaLogistica = `
+            <div class="mt-2 mb-2 bg-slate-900 rounded-xl p-3 text-white">
+                <p class="text-[10px] font-bold uppercase tracking-wider text-cyan-300">📍 Pedido externo · fuera del campus</p>
+                <p class="text-[13px] font-bold mt-1">${pedido.tienda || 'Local externo'}</p>
+                ${pedido.tienda_direccion ? `<p class="text-[11px] text-slate-300 mt-0.5 leading-snug">${pedido.tienda_direccion}</p>` : ''}
+                ${pedido.tienda_horario ? `<p class="text-[11px] text-slate-400 mt-0.5">Horario: ${pedido.tienda_horario}</p>` : ''}
+                <p class="text-[11px] text-amber-300 mt-2 leading-snug">No compres hasta que el alumno te pague y te envíe el comprobante.</p>
+                ${enlaceMapa ? `<a href="${enlaceMapa}" target="_blank" rel="noopener" class="mt-2.5 inline-flex items-center gap-1.5 bg-cyan-400 text-slate-900 text-[11.5px] font-bold px-3 py-1.5 rounded-lg active:scale-95 transition">Cómo llegar →</a>` : ''}
+            </div>`;
+        } else if (ubicacionTexto.includes('torre b')) {
             // Filtro 2: Si es de "Listo" (Alerta Roja - Compra obligatoria en Torre A)
             if (tiendaTexto.includes('listo')) {
                 alertaLogistica = `
@@ -3642,7 +3657,7 @@ function aplicarEstadoRunner() {
                 </div>
                 <div class="text-left min-w-0">
                     <p class="text-[12.5px] font-bold text-slate-900 leading-tight">Runner Verificado</p>
-                    <p class="text-[11px] text-slate-500 font-medium leading-snug mt-0.5">Habilitado para aceptar pedidos en campus</p>
+                    <p class="text-[11px] text-slate-500 font-medium leading-snug mt-0.5">Habilitado para aceptar pedidos en campus y locales cercanos</p>
                 </div>
             `;
         }
