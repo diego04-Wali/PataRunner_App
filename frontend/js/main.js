@@ -352,7 +352,7 @@ setInterval(() => {
   window.currentProductCategory = cat; // Guarda 'snack', 'almuerzo' o 'utiles'
   currentProductCategory = cat;
 
-  productModalTitle.textContent = `Productos de la tienda UTP`;
+  productModalTitle.textContent = (cat === 'externo') ? 'Cerca de la UTP' : 'Productos de la tienda UTP';
 
   // Llama a cargarCatalogo() que filtrará por la categoría guardada arriba
   cargarCatalogo(); 
@@ -2451,7 +2451,7 @@ async function cargarPedidosPendientes() {
 }
 
 // ================= LÓGICA DEL CATÁLOGO (ALUMNO) =================
-const storeEmojiMap = { "Frago Gourmet": "🥐", "LISTO!": "🏪", "Listo": "🏪", "Papelería UTP": "📎" };
+const storeEmojiMap = { "Fraga Gourmet": "🥐", "LISTO!": "🏪", "Listo": "🏪", "Papelería UTP": "📎", "KFC": "🍗", "Tambo (Exterior)": "🏪", "Little Caesars": "🍕", "Pizza Hut": "🍕" };
 // Variable global para controlar la torre seleccionada en el modal
 window.torreModalSeleccionada = 'A';
 
@@ -2511,7 +2511,7 @@ async function cargarCatalogo() {
         const selectorTorres = btnTorreA ? btnTorreA.parentElement : null;
 
         if (selectorTorres) {
-            if (catActiva && catActiva.toLowerCase() === 'almuerzo') {
+            if (catActiva && ['almuerzo', 'externo'].includes(catActiva.toLowerCase())) {
                 selectorTorres.classList.add('hidden'); // Ocultar selector en Almuerzo
                 window.torreModalSeleccionada = 'A';    // Forzar Torre A siempre
             } else {
@@ -2519,14 +2519,15 @@ async function cargarCatalogo() {
             }
         }
 
-        let productosFiltrados = productos;
+        const esExterno = !!(catActiva && catActiva.toLowerCase() === 'externo');
+let productosFiltrados = productos.filter(p => esExterno ? p.tipo_tienda === 'externo' : p.tipo_tienda !== 'externo');
 
-        if (catActiva && catActiva !== 'todos') {
-            productosFiltrados = productos.filter(p => p.categoria && p.categoria.toLowerCase() === catActiva.toLowerCase());
-        }
+if (catActiva && catActiva !== 'todos') {
+    productosFiltrados = productosFiltrados.filter(p => p.categoria && p.categoria.toLowerCase() === catActiva.toLowerCase());
+}
 
         // Filtrar productos por Torre sólo si NO es Almuerzo
-        if (!catActiva || catActiva.toLowerCase() !== 'almuerzo') {
+        if (!catActiva || !['almuerzo', 'externo'].includes(catActiva.toLowerCase())) {
             const esTorreB = window.torreModalSeleccionada === 'B';
             productosFiltrados = productosFiltrados.filter(p => {
                 const esTiendaTorreB = p.nombre_tienda && p.nombre_tienda.includes('(Torre B)');
@@ -2581,6 +2582,20 @@ window.enviarMensaje = enviarMensaje;
 var productosGlobales = []; // Usamos var para evitar conflictos
 const emojisLocales = { "Frago Gourmet": "🥐", "LISTO!": "🏪", "Papelería UTP": "📎" };
 const coloresTarjetasPastel = ["bg-amber-50", "bg-blue-50", "bg-rose-50", "bg-emerald-50", "bg-violet-50"];
+
+function obtenerEmojiExterno(nombre) {
+    const n = (nombre || '').toLowerCase();
+    if (n.includes('empanada')) return '🥟';
+    if (n.includes('pizza') || n.includes('pepperoni')) return '🍕';
+    if (n.includes('pieza') || n.includes('pollo') || n.includes('alitas') || n.includes('wings') || n.includes('nugget') || n.includes('crispy')) return '🍗';
+    if (n.includes('chips') || n.includes('papa')) return '🍟';
+    if (n.includes('hamburguesa')) return '🍔';
+    if (n.includes('bread') || n.includes('pan ')) return '🥖';
+    if (n.includes('sandwich') || n.includes('sánguche')) return '🥪';
+    if (n.includes('helado')) return '🍦';
+    if (n.includes('gaseosa') || n.includes('bebida') || n.includes('limonada') || n.includes('agua')) return '🥤';
+    return '';
+}
 
 // Pequeño diccionario para asignar emojis según el nombre si no hay foto real
 function obtenerEmoji(nombre) {
@@ -2639,8 +2654,17 @@ function renderizarTienda(nombreTienda) {
 
     // 4. Generar HTML agrupado por títulos de sección
     let htmlFinal = '';
+        if (catActiva && catActiva.toLowerCase() === 'externo') {
+        const dir = productosTienda[0].direccion_tienda;
+        htmlFinal += `
+            <div class="mb-3 p-3 rounded-2xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900 leading-snug flex gap-2">
+                <i data-lucide="info" class="w-4 h-4 shrink-0 mt-0.5 text-amber-600"></i>
+                <p><b>Precios referenciales.</b> El Runner confirmará el precio real en el local y deberás pagar por Yape o Plin <b>antes</b> de que compre. PataRunner no está afiliado a estas marcas.</p>
+            </div>
+            ${dir ? `<p class="text-[11px] text-slate-500 mb-2 px-1">📍 ${dir}</p>` : ''}`;
+    }
     for (const [seccion, listaProductos] of Object.entries(grupos)) {
-        if (catActiva && catActiva.toLowerCase() === 'almuerzo')
+        if (catActiva && ['almuerzo', 'externo'].includes(catActiva.toLowerCase()))
         htmlFinal += `<h4 class="text-xs font-bold text-slate-800 mt-4 mb-2 px-1">${seccion}</h4>`;
         
         listaProductos.forEach(producto => {
@@ -2648,7 +2672,7 @@ function renderizarTienda(nombreTienda) {
 
             const fotoProductoHTML = (producto.imagen && producto.imagen.trim() !== '') 
                 ? `<img src="${producto.imagen}" alt="${producto.nombre}" class="w-12 h-12 object-cover rounded-xl shrink-0" onerror="this.onerror=null; this.src='https://i.postimg.cc/YqKYgmdc/images.jpg';">`
-                : `<div class="w-12 h-12 bg-amber-50 rounded-xl flex items-center justify-center text-2xl shrink-0">${obtenerEmoji(producto.nombre)}</div>`;
+                : `<div class="w-12 h-12 bg-amber-50 rounded-xl flex items-center justify-center text-2xl shrink-0">${producto.tipo_tienda === 'externo' ? (obtenerEmojiExterno(producto.nombre) || storeEmojiMap[nombreTienda] || '🛍️') : obtenerEmoji(producto.nombre)}</div>`;
 
             const nombreEscapado = producto.nombre.replace(/'/g, "\\'");
 const badgePocasUnidades = (producto.stock !== undefined && producto.stock !== null && producto.stock <= 5 && producto.stock > 0)
@@ -2661,7 +2685,7 @@ const badgePocasUnidades = (producto.stock !== undefined && producto.stock !== n
                         <div>
                             <h3 class="text-xs font-bold text-slate-800">${producto.nombre}</h3>
                             ${producto.descripcion ? `<p class="text-[11px] text-slate-400 leading-snug mt-0.5">${producto.descripcion}</p>` : ''}
-                            <p class="text-[11px] font-mono-stat font-semibold text-blue-600 mt-1">S/ ${precioFormateado}</p>
+                            <p class="text-[11px] font-mono-stat font-semibold text-blue-600 mt-1">S/ ${precioFormateado}${producto.tipo_tienda === 'externo' ? ' <span class="text-[9px] font-bold text-amber-600">REF.</span>' : ''}</p>
                             ${badgePocasUnidades}
                         </div>
                     </div>
@@ -2682,6 +2706,26 @@ const badgePocasUnidades = (producto.stock !== undefined && producto.stock !== n
 window.renderizarTienda = renderizarTienda;
 // ================= CONEXIÓN CON EL CARRITO =================
 window.agregarAlCarrito = function(id_producto, nombre, precio) {
+
+    const prod = (window.productosGlobales || []).find(p => String(p.id_producto) === String(id_producto));
+    const esExterno = prod?.tipo_tienda === 'externo';
+    const idTienda = prod?.id_tienda ?? null;
+
+    if (cart.length > 0) {
+        const primero = cart[0];
+        let motivo = null;
+        if (!!primero.externo !== esExterno) {
+            motivo = primero.externo
+                ? 'Tu carrito tiene productos de un local externo. Publica o vacía ese pedido antes de pedir del campus.'
+                : 'Tu carrito tiene productos del campus. Publica o vacía ese pedido antes de pedir en un local externo.';
+        } else if (esExterno && primero.id_tienda !== idTienda) {
+            motivo = 'Un pedido externo solo puede incluir un local a la vez.';
+        }
+        if (motivo) {
+            Swal.fire({ title: 'Pedidos separados', text: motivo, icon: 'info', confirmButtonColor: '#2563eb', confirmButtonText: 'Entendido' });
+            return;
+        }
+    }
     // Buscamos si el producto ya está en el carrito
     let item = cart.find(i => i.id === id_producto.toString());
 
@@ -2690,6 +2734,8 @@ window.agregarAlCarrito = function(id_producto, nombre, precio) {
     } else {
         // Si es nuevo, lo agregamos a la lista
         cart.push({ 
+            externo: esExterno,
+            id_tienda: idTienda,
             id: id_producto.toString(), 
             category: typeof currentProductCategory !== 'undefined' ? currentProductCategory : 'general', 
             name: nombre, 
