@@ -3457,11 +3457,22 @@ function htmlEscenaDirectorio() {
         </div>`;
 }
 
+// Tiendas fuera del campus (tienen su propio mapa): no van en el directorio de torres
+function esTiendaExterior(t) {
+    const texto = `${t.nombre || ''} ${t.ubicacion || ''}`.toLowerCase();
+    return t.es_exterior === true
+        || String(t.tipo || '').toLowerCase() === 'exterior'
+        || texto.includes('exterior')
+        || texto.includes('cerca de la utp');
+}
+
 // Lista de tiendas de una torre
 function htmlTiendasDirectorio(activa) {
     const tiendas = window._tiendasDirectorio || [];
     const esB = (t) => t.nombre.includes('(Torre B)');
-    const lista = tiendas.filter(t => activa === 'B' ? esB(t) : !esB(t));
+    const lista = tiendas
+    .filter(t => !esTiendaExterior(t))
+    .filter(t => activa === 'B' ? esB(t) : !esB(t));
 
     const grupos = {};
     lista.forEach(tienda => {
