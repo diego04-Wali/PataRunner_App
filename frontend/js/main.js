@@ -1806,6 +1806,38 @@ async function cargarEntregasActivas() {
             const foto = pedido.alumno_foto || pedido.foto_perfil || '';
             const iniciales = nombre.split(' ').filter(Boolean).slice(0, 2).map((p) => p[0]).join('').toUpperCase() || 'C';
             const id = Number(pedido.id_pedido);
+                        // ===== Pedido externo: dónde recoger + "Cómo llegar" =====
+            const esExterno = pedido.externo === true;
+            let bloqueTienda = '';
+            if (esExterno) {
+                const nombreTienda = pedido.tienda || 'Local externo';
+                const rutaUrl = (pedido.tienda_lat && pedido.tienda_lng)
+                    ? `https://www.google.com/maps/dir/?api=1&destination=${pedido.tienda_lat},${pedido.tienda_lng}&travelmode=walking`
+                    : (pedido.tienda_direccion
+                        ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${nombreTienda} ${pedido.tienda_direccion}`)}`
+                        : '');
+
+                bloqueTienda = `
+                    <div class="mt-3 rounded-2xl border border-cyan-200 bg-cyan-50/60 px-3 py-2.5">
+                        <div class="flex items-start gap-2.5">
+                            <i data-lucide="store" class="w-4 h-4 text-cyan-600 mt-0.5 shrink-0"></i>
+                            <div class="min-w-0 flex-1">
+                                <p class="text-[10px] font-bold uppercase tracking-wider text-cyan-700">Recoger en · fuera del campus</p>
+                                <p class="text-[13px] font-bold text-slate-900 leading-snug">${esc(nombreTienda)}</p>
+                                ${pedido.tienda_direccion ? `<p class="text-[11px] text-slate-600 leading-snug mt-0.5">${esc(pedido.tienda_direccion)}</p>` : ''}
+                                ${pedido.tienda_horario ? `<p class="text-[11px] text-slate-500 mt-0.5">Horario: ${esc(pedido.tienda_horario)}</p>` : ''}
+                            </div>
+                        </div>
+                        <p class="mt-2 rounded-lg bg-white border border-cyan-100 px-2.5 py-2 text-[11px] text-blue-900 leading-snug font-medium">
+                            ⚠️ No compres hasta que el alumno te pague y te envíe el comprobante por el chat.
+                        </p>
+                        ${rutaUrl ? `
+                        <a href="${rutaUrl}" target="_blank" rel="noopener"
+                           class="mt-2.5 w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 text-white text-[12.5px] font-bold px-3 py-2.5 shadow-md shadow-blue-500/30 active:scale-[0.98] transition">
+                            <i data-lucide="navigation" class="w-4 h-4"></i> Cómo llegar
+                        </a>` : ''}
+                    </div>`;
+            }
 
             const avatar = foto
                 ? `<img src="${esc(foto)}" alt="" class="w-11 h-11 rounded-full object-cover border-2 border-white shadow-sm">`
@@ -1834,6 +1866,11 @@ async function cargarEntregasActivas() {
                             <p class="text-[14px] font-bold text-slate-900 truncate">${esc(nombre)}</p>
                         </div>
                     </div>
+
+                                        ${bloqueTienda}
+
+                    <div class="flex items-start gap-2.5 mt-3 bg-slate-50 border border-slate-100 rounded-2xl px-3 py-2.5">
+                        <i data-lucide="map-pin" ...
 
                     <div class="flex items-start gap-2.5 mt-3 bg-slate-50 border border-slate-100 rounded-2xl px-3 py-2.5">
                         <i data-lucide="map-pin" class="w-4 h-4 text-blue-600 mt-0.5 shrink-0"></i>
