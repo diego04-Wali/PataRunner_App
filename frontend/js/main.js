@@ -196,12 +196,12 @@ document.querySelectorAll("#btn-postular-runner").forEach(applyBtn => {
     }
 });
 
-let carruselPausado = false;          // true mientras el dedo está tocando el carrusel
-let ultimaInteraccionCarrusel = 0;    // momento en que soltaste el dedo
+let carruselAutoplayActivo = true;
+let timerReanudarCarrusel = null;
+const ESPERA_REANUDAR_CARRUSEL = 5000;   // ms sin tocar antes de volver al automático
 
 setInterval(() => {
-    if (carruselPausado) return;                                      // no mover si lo estás tocando
-    if (Date.now() - ultimaInteraccionCarrusel < 3500) return;        // esperar un rato después de soltar
+    if (!carruselAutoplayActivo) return;
 
     const tabInicio = document.getElementById('tab-inicio');
     if (tabInicio && !tabInicio.classList.contains('hidden')) {
@@ -6654,13 +6654,6 @@ window.moverCarruselDestacados = function(direccion) {
     });
 };
 
-setInterval(() => {
-    const tabInicio = document.getElementById('tab-inicio');
-    if (tabInicio && !tabInicio.classList.contains('hidden')) {
-        window.moverCarruselDestacados(1);
-    }
-}, 3500);
-
 // ===== SWIPE TÁCTIL DEL CARRUSEL =====
 (function () {
     const track = document.getElementById('carrusel-track');
@@ -6671,8 +6664,8 @@ setInterval(() => {
     let arrastrando = false, ejeDecidido = false, esHorizontal = false;
 
     contenedor.addEventListener('touchstart', (e) => {
-        carruselPausado = true;                       // ← NUEVO
-        ultimaInteraccionCarrusel = Date.now();
+        carruselAutoplayActivo = false;
+    clearTimeout(timerReanudarCarrusel);
         const t = e.touches[0];
         inicioX = t.clientX;
         inicioY = t.clientY;
@@ -6703,22 +6696,25 @@ setInterval(() => {
     }, { passive: true });
 
     function terminar() {
-        if (!arrastrando) return;
-        carruselPausado = false;                      // ← NUEVO
-        ultimaInteraccionCarrusel = Date.now(); 
-        arrastrando = false;
-        track.style.transition = ''; // vuelve la animación del CSS
+    if (!arrastrando) return;
+    arrastrando = false;
 
-        const umbral = contenedor.offsetWidth * 0.2; // 20% del ancho
-        if (esHorizontal && deltaX < -umbral) {
-            window.moverCarruselDestacados(1);   // deslizó a la izquierda → siguiente
-        } else if (esHorizontal && deltaX > umbral) {
-            window.moverCarruselDestacados(-1);  // deslizó a la derecha → anterior
-        } else {
-            // no llegó al umbral: regresa a su lugar
-            track.style.transform = `translateX(-${indiceCarrusel * 100}%)`;
-        }
+    clearTimeout(timerReanudarCarrusel);
+    timerReanudarCarrusel = setTimeout(() => {
+        carruselAutoplayActivo = true;
+    }, ESPERA_REANUDAR_CARRUSEL);
+
+    track.style.transition = ''; // vuelve la animación del CSS
+
+    const umbral = contenedor.offsetWidth * 0.2; // 20% del ancho
+    if (esHorizontal && deltaX < -umbral) {
+        window.moverCarruselDestacados(1);
+    } else if (esHorizontal && deltaX > umbral) {
+        window.moverCarruselDestacados(-1);
+    } else {
+        track.style.transform = `translateX(-${indiceCarrusel * 100}%)`;
     }
+}
 
     contenedor.addEventListener('touchend', terminar);
     contenedor.addEventListener('touchcancel', terminar);
