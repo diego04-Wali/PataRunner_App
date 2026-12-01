@@ -198,7 +198,7 @@ document.querySelectorAll("#btn-postular-runner").forEach(applyBtn => {
 
 let carruselAutoplayActivo = true;
 let timerReanudarCarrusel = null;
-const ESPERA_REANUDAR_CARRUSEL = 5000;   // ms sin tocar antes de volver al automático
+const ESPERA_REANUDAR_CARRUSEL = 7000;   // ms sin tocar antes de volver al automático
 
 setInterval(() => {
     if (!carruselAutoplayActivo) return;
