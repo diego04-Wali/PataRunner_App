@@ -60,6 +60,16 @@ function configurarEventosAuth() {
                 const data = await response.json();
 
                 if (response.ok) {
+                    if (data.usuario.id_rol === 3) {
+                        Swal.fire({
+                            title: 'Acceso restringido',
+                            text: 'Esta aplicación es exclusiva para alumnos y runners.',
+                            icon: 'error',
+                            confirmButtonColor: '#2563eb',
+                            confirmButtonText: 'Entendido'
+                        });
+                        return;
+                    }
                     guardarSesion(data.token, data.usuario);
                     aplicarPermisosRol(data.usuario);
                 } else {
@@ -386,44 +396,26 @@ function guardarSesion(token, usuario) {
 
 function aplicarPermisosRol(usuario) {
     const screenLogin = document.getElementById("screen-login");
-    if (screenLogin) screenLogin.classList.add("hidden");
 
-    const esEntornoLocal = ['localhost', '127.0.0.1'].includes(window.location.hostname);
-
-    if (usuario && usuario.id_rol === 3) {
-        if (!esEntornoLocal) {
-            document.getElementById('tab-admin')?.remove();
-            localStorage.clear();
-            sessionStorage.clear();
-            Swal.fire({
-                title: 'Acceso restringido',
-                text: 'El módulo de administración solo está habilitado en red local.',
-                icon: 'error',
-                confirmButtonColor: '#2563eb'
-            }).then(() => location.reload());
-            return;
-        }
-
-        const bottomNav = document.getElementById('bottom-nav-bar');
-        if (bottomNav) bottomNav.classList.add('hidden');
-        
-        const topBar = document.getElementById('role-switcher-bar');
-        if (topBar) topBar.classList.add('hidden');
-
-        document.querySelectorAll('div[id^="tab-"]').forEach(tab => tab.classList.add('hidden'));
-
-        const tabAdmin = document.getElementById('tab-admin');
-        if (tabAdmin) {
-            tabAdmin.classList.remove('hidden', 'pb-24');
-            tabAdmin.classList.add('pb-6');
-        }
-        if (typeof cargarUsuariosAdmin === 'function') cargarUsuariosAdmin();
-
-    } else {
-        document.getElementById('tab-admin')?.remove();
-        if (typeof window.aplicarEstadoRunner === 'function') window.aplicarEstadoRunner();
-        if (typeof cargarMisPedidos === 'function') cargarMisPedidos();
+    // Bloqueo total de Administrador en la app móvil (tanto en login como al cargar)
+    if (usuario.id_rol === 3) {
+        sessionStorage.clear();
+        localStorage.clear();
+        if (screenLogin) screenLogin.classList.remove("hidden");
+        Swal.fire({
+            title: 'Acceso restringido',
+            text: 'Esta aplicación es exclusiva para alumnos y runners.',
+            icon: 'error',
+            confirmButtonColor: '#2563eb',
+            confirmButtonText: 'Entendido'
+        });
+        return; // Corta aquí: nunca oculta el login ni abre la vista de Alumno
     }
+
+    if (screenLogin) screenLogin.classList.add("hidden");
+    document.getElementById('tab-admin')?.remove();
+    if (typeof window.aplicarEstadoRunner === 'function') window.aplicarEstadoRunner();
+    if (typeof cargarMisPedidos === 'function') cargarMisPedidos();
 }
 
 function restaurarSesionInterfaz() {
