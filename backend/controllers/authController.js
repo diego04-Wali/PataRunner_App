@@ -65,6 +65,14 @@ export const registrarUsuario = async (req, res) => {
             });
         }
 
+                // Formato del código: U + 8 dígitos
+        if (!/^U\d{8}$/.test(String(finalCodigo).trim().toUpperCase())) {
+            return res.status(400).json({
+                success: false,
+                error: 'El código de alumno debe empezar con U y tener 8 dígitos (ej: U21227585).'
+            });
+        }
+
         // Ahora sí se valida (antes quedaba dentro del if de arriba y nunca corría)
         const validacionNombre = validarNombreCompleto(finalNombre);
         if (!validacionNombre.ok) {
@@ -72,12 +80,30 @@ export const registrarUsuario = async (req, res) => {
         }
         finalNombre = validacionNombre.valor;
 
-        const existente = await buscarUsuarioPorIdentificadorDB(String(finalCodigo).trim().toLowerCase());
+                const existente = await buscarUsuarioPorIdentificadorDB(String(finalCodigo).trim().toLowerCase());
         if (existente && existente.verificado) {
             return res.status(409).json({
                 success: false,
                 error: 'Ese código de alumno ya tiene una cuenta. Inicia sesión.'
             });
+        }
+
+        const correoExistente = await buscarUsuarioPorIdentificadorDB(String(finalEmail).trim().toLowerCase());
+        if (correoExistente && correoExistente.verificado) {
+            return res.status(409).json({
+                success: false,
+                error: 'Ese correo ya está registrado. Inicia sesión.'
+            });
+        }
+
+        if (finalTelefono) {
+            const telefonoExistente = await buscarUsuarioPorIdentificadorDB(String(finalTelefono).trim());
+            if (telefonoExistente && telefonoExistente.verificado) {
+                return res.status(409).json({
+                    success: false,
+                    error: 'Ese número de teléfono ya está registrado.'
+                });
+            }
         }
 
         const otp = generarOtp();

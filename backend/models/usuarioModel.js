@@ -50,12 +50,12 @@ export const verificarOtpDB = async (correo_personal, telefono, codigo) => {
             password_hash = EXCLUDED.password_hash
         WHERE usuarios.verificado = false`,
         [
-            pendiente.codigo_alumno, 
-            pendiente.correo_personal, 
+            String(pendiente.codigo_alumno).toUpperCase(),
+            String(pendiente.correo_personal).toLowerCase(),
             pendiente.nombre_completo, 
             pendiente.carrera, 
-            pendiente.telefono, 
-            pendiente.token_verificacion || null,
+            pendiente.telefono || null,
+            null,   // firebase_uid: ya no guarda el código OTP
             pendiente.password_hash
         ]
     );
