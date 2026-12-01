@@ -6,6 +6,7 @@
 <title>PataRunner — Prototipo</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://unpkg.com/lucide@latest"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
 <link rel="stylesheet" href="css/style.css" />
@@ -186,7 +187,7 @@
       <p class="text-[12px] text-emerald-50 mt-1.5 leading-snug">Atiende solicitudes de otros estudiantes y decide cuáles quieres hacer.</p>
     </div>
     <div class="runner-cta-bici shrink-0 w-12 h-12 rounded-2xl bg-white/20 border border-white/30 flex items-center justify-center backdrop-blur-sm">
-      <i data-icono="caminando" class="w-6 h-6"></i>
+      <i class="ti ti-walk w-6 h-6"></i>
     </div>
   </div>
 </div>
@@ -379,7 +380,7 @@
     <span class="buscando-onda absolute inset-0 rounded-full bg-cyan-400/30"></span>
     <span class="buscando-onda buscando-onda-2 absolute inset-0 rounded-full bg-cyan-400/30"></span>
     <span class="relative w-10 h-10 rounded-full bg-cyan-400 text-slate-900 flex items-center justify-center shadow-lg shadow-cyan-400/30">
-      <i data-icono="caminando" class="w-5 h-5"></i>
+      <i class="ti ti-walk w-5 h-5"></i>
     </span>
   </div>
 
@@ -662,7 +663,7 @@
                 </span>
               </div>
               <div class="w-9 h-9 rounded-xl bg-white/15 backdrop-blur-sm border border-white/20 flex items-center justify-center text-emerald-100">
-                <i data-icono="caminando" class="w-5 h-5"></i>
+                <i class="ti ti-walk w-5 h-5"></i>
               </div>
             </div>
             <p class="text-[13px] text-emerald-100 mt-1.5 leading-snug">Entrega pedidos entre tus clases y gana sin desviarte de tu ruta.</p>
@@ -920,7 +921,7 @@
           </button>
 
           <button onclick="showTab('runner'); if(typeof cambiarVistaRunner === 'function') cambiarVistaRunner('disponibles'); if(typeof cargarEntregasActivas === 'function') cargarEntregasActivas();" class="nav-btn-item active flex flex-col items-center justify-center gap-0.5 pt-1" data-nav="runner">
-            <i data-icono="caminando" class="w-5 h-5"></i>
+            <i class="ti ti-walk w-5 h-5"></i>
             <span class="text-[9.5px] font-semibold">Pedidos</span>
             <span class="nav-dot w-1 h-1 rounded-full bg-white mt-0.5 opacity-0"></span>
           </button>
