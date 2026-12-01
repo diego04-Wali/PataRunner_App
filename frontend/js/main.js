@@ -1784,10 +1784,6 @@ function actualizarBadgeRunnerActivos(n) {
     b.classList.toggle('hidden', n === 0);
 }
 
-async function cargarEntregasActivas() {
-    const contenedor = document.getElementById('runner-entregas');
-    if (!contenedor) return;
-
 
 async function cargarEntregasActivas() {
     const contenedor = document.getElementById('runner-entregas');
