@@ -1936,7 +1936,7 @@ actualizarBadgeRunnerActivos(entregas.length);
         }).join('');
 
         contenedor.innerHTML = `
-            <div class="pt-5 pb-1 space-y-3">
+            <div class="pt-3 pb-1 space-y-3">
                 <div class="flex items-center justify-between px-1">
                     <p class="font-display text-[15px] font-bold text-slate-900">Entrega en curso</p>
                     <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-100">
