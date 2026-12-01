@@ -108,44 +108,37 @@ window.validarNombreYApellido = validarNombreYApellido;
 window.validarNombreCompleto = validarNombreCompleto;
 window.formatearNombre = formatearNombre;
 
-// --- INTERCEPTOR GLOBAL PARA RENDER Y AUTENTICACIÓN ---
+// --- INTERCEPTOR GLOBAL INTELIGENTE (LOCAL VS VERCEL) ---
+const ES_LOCAL = ['localhost', '127.0.0.1'].includes(window.location.hostname);
+const API_URL = ES_LOCAL ? 'http://localhost:3000' : 'https://patarunner-app.onrender.com';
 
-const API_URL = 'https://patarunner-app.onrender.com';
 const originalFetch = window.fetch.bind(window);
 let sesionExpiradaMostrada = false;
 
 window.fetch = async function(url, config = {}) {
-    // 1. Normalizar URL a Render
+    // 1. Normalizar URL según el entorno (Local o Render)
     if (url && typeof url === 'string' && url.startsWith('/')) {
         url = API_URL + url;
-    } else if (url && typeof url === 'string' && (url.includes('localhost') || url.includes('ngrok'))) {
+    } else if (url && typeof url === 'string' && (url.includes('localhost') || url.includes('ngrok') || url.includes('patarunner-app.onrender.com'))) {
         const path = url.replace(/https?:\/\/[^\/]+/, '');
         url = API_URL + path;
     }
 
-    // 2. Adjuntar Token de Autorización automáticamente si existe
+    // 2. Adjuntar token automáticamente si es petición hacia nuestra API
+    const esNuestraAPI = typeof url === 'string' && url.startsWith(API_URL);
     const token = sessionStorage.getItem('token') || localStorage.getItem('token');
-    if (token) {
-        config.headers = config.headers || {};
-        
-        if (config.headers instanceof Headers) {
-            if (!config.headers.has('Authorization')) {
-                config.headers.append('Authorization', `Bearer ${token}`);
-            }
-        } else if (!config.headers['Authorization']) {
-            config.headers['Authorization'] = `Bearer ${token}`;
-        }
+
+    if (esNuestraAPI) {
+        config.headers = {
+            ...(config.headers || {}),
+            ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+        };
     }
 
     const response = await originalFetch(url, config);
 
-    // 3. Cierre de sesión automático si el token caducó o es inválido (401/403)
-    const esRutaAuth = typeof url === 'string' && (
-    url.includes('/api/auth/') ||
-    url.includes('/api/usuarios/login') ||
-    url.includes('/api/usuarios/registro') ||
-    url.includes('/api/usuarios/verificar-otp')
-);
+    // 3. Manejar expiración de sesión (401 / 403)
+    const esRutaAuth = typeof url === 'string' && (url.includes('/api/login') || url.includes('/api/usuarios/registro') || url.includes('/api/usuarios/verificar-otp'));
     if ((response.status === 401 || response.status === 403) && token && !esRutaAuth && !sesionExpiradaMostrada) {
         sesionExpiradaMostrada = true;
         sessionStorage.clear();
@@ -793,7 +786,7 @@ submitRatingBtn.addEventListener("click", async () => {
     submitRatingBtn.textContent = "Enviando...";
 
     try {
-    const respuesta = await fetch(`https://patarunner-app.onrender.com/api/pedidos/${window.pedidoCalificarActual.id_pedido}/calificar`, {
+    const respuesta = await fetch(`/api/pedidos/${window.pedidoCalificarActual.id_pedido}/calificar`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

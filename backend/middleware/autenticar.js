@@ -28,3 +28,14 @@ export const soloPropio = (param) => (req, res, next) => {
     if (req.user.id_rol === 3 || String(req.params[param]) === String(req.user.id_usuario)) return next();
     return res.status(403).json({ error: 'No puedes ver datos de otra persona.' });
 };
+
+export const soloEntornoLocal = (req, res, next) => {
+    const host = (req.hostname || req.headers.host || '').toLowerCase();
+    const esRender = Boolean(process.env.RENDER || process.env.RENDER_EXTERNAL_URL);
+    const esLocalhost = host.startsWith('localhost') || host.startsWith('127.0.0.1');
+
+    if (esRender || !esLocalhost) {
+        return res.status(404).json({ error: 'Ruta no disponible.' });
+    }
+    next();
+};

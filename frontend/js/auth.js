@@ -1,16 +1,3 @@
-// --- INTERCEPTADOR NGROK GLOBAL ---
-const originalFetch = window.fetch.bind(window);
-window.fetch = function(...args) {
-    let [url, config] = args;
-    config = config || {};
-    
-    if (url && url.toString().includes('ngrok-free.dev')) {
-        config.headers = Object.assign({ 'ngrok-skip-browser-warning': 'true' }, config.headers || {});
-    }
-    
-    return originalFetch(url, config);
-};
-
 // --- AUTO-LOGIN: RESTAURAR SESIÓN AL REFRESCAR ---
 (function sincronizarSesionInmediata() {
     const tokenPersistente = localStorage.getItem('token');
@@ -163,13 +150,13 @@ function configurarEventosAuth() {
                     window.telefonoEnRegistro = telefono;
                     
                     const phoneDisplay = document.getElementById('otp-display-phone');
-                    if (phoneDisplay) phoneDisplay.textContent = correoPersonal; // Mostrar correo en lugar de teléfono
+                    if (phoneDisplay) phoneDisplay.textContent = correoPersonal;
 
                     // Mostrar modal OTP
                     const modalOTP = document.getElementById('modal-otp-whatsapp');
                     if (modalOTP) modalOTP.classList.remove('hidden');
                     limpiarCamposOTP();
-iniciarCooldownReenvio(data.espera || 60);
+                    iniciarCooldownReenvio(data.espera || 60);
 
                     Swal.fire({
                         title: '¡Código enviado!',
@@ -247,48 +234,49 @@ iniciarCooldownReenvio(data.espera || 60);
                 btnConfirmOTP.disabled = false;
             }
         });
-            // Botón "Reenviar código"
-    const btnResend = document.getElementById('btn-resend-otp');
-    if (btnResend) {
-        btnResend.addEventListener('click', async () => {
-            if (btnResend.disabled || !window.correoEnRegistro) return;
 
-            btnResend.disabled = true;
-            btnResend.textContent = 'Enviando...';
+        // Botón "Reenviar código"
+        const btnResend = document.getElementById('btn-resend-otp');
+        if (btnResend) {
+            btnResend.addEventListener('click', async () => {
+                if (btnResend.disabled || !window.correoEnRegistro) return;
 
-            try {
-                const respuesta = await fetch('/api/usuarios/reenviar-otp', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ correo_personal: window.correoEnRegistro })
-                });
-                const data = await respuesta.json();
+                btnResend.disabled = true;
+                btnResend.textContent = 'Enviando...';
 
-                if (respuesta.ok) {
-                    limpiarCamposOTP();
-                    iniciarCooldownReenvio(data.espera || 60);
-                    Swal.fire({
-                        toast: true, position: 'top', icon: 'success',
-                        title: 'Nuevo código enviado a tu correo',
-                        showConfirmButton: false, timer: 2200
+                try {
+                    const respuesta = await fetch('/api/usuarios/reenviar-otp', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ correo_personal: window.correoEnRegistro })
                     });
-                } else if (respuesta.status === 429) {
-                    iniciarCooldownReenvio(data.espera || 60);
-                    Swal.fire({
-                        toast: true, position: 'top', icon: 'info',
-                        title: data.error, showConfirmButton: false, timer: 2200
-                    });
-                } else {
+                    const data = await respuesta.json();
+
+                    if (respuesta.ok) {
+                        limpiarCamposOTP();
+                        iniciarCooldownReenvio(data.espera || 60);
+                        Swal.fire({
+                            toast: true, position: 'top', icon: 'success',
+                            title: 'Nuevo código enviado a tu correo',
+                            showConfirmButton: false, timer: 2200
+                        });
+                    } else if (respuesta.status === 429) {
+                        iniciarCooldownReenvio(data.espera || 60);
+                        Swal.fire({
+                            toast: true, position: 'top', icon: 'info',
+                            title: data.error, showConfirmButton: false, timer: 2200
+                        });
+                    } else {
+                        habilitarReenvio();
+                        Swal.fire({ title: 'No se pudo reenviar', text: data.error || 'Inténtalo de nuevo.', icon: 'error', confirmButtonColor: '#2563eb' });
+                    }
+                } catch (error) {
+                    console.error('Error al reenviar OTP:', error);
                     habilitarReenvio();
-                    Swal.fire({ title: 'No se pudo reenviar', text: data.error || 'Inténtalo de nuevo.', icon: 'error', confirmButtonColor: '#2563eb' });
+                    Swal.fire({ title: 'Error de conexión', text: 'No se pudo conectar con el servidor.', icon: 'error', confirmButtonColor: '#2563eb' });
                 }
-            } catch (error) {
-                console.error('Error al reenviar OTP:', error);
-                habilitarReenvio();
-                Swal.fire({ title: 'Error de conexión', text: 'No se pudo conectar con el servidor.', icon: 'error', confirmButtonColor: '#2563eb' });
-            }
-        });
-    }
+            });
+        }
     }
 }
 
@@ -306,8 +294,8 @@ function configurarEntradaOTP() {
     };
 
     campos.forEach((campo, i) => {
-        campo.removeAttribute('maxlength');          // permite el autocompletado del celular
-        campo.setAttribute('inputmode', 'numeric');  // teclado numérico en móvil
+        campo.removeAttribute('maxlength');
+        campo.setAttribute('inputmode', 'numeric');
         campo.setAttribute('autocomplete', i === 0 ? 'one-time-code' : 'off');
 
         campo.addEventListener('focus', () => campo.select());
@@ -400,7 +388,22 @@ function aplicarPermisosRol(usuario) {
     const screenLogin = document.getElementById("screen-login");
     if (screenLogin) screenLogin.classList.add("hidden");
 
+    const esEntornoLocal = ['localhost', '127.0.0.1'].includes(window.location.hostname);
+
     if (usuario && usuario.id_rol === 3) {
+        if (!esEntornoLocal) {
+            document.getElementById('tab-admin')?.remove();
+            localStorage.clear();
+            sessionStorage.clear();
+            Swal.fire({
+                title: 'Acceso restringido',
+                text: 'El módulo de administración solo está habilitado en red local.',
+                icon: 'error',
+                confirmButtonColor: '#2563eb'
+            }).then(() => location.reload());
+            return;
+        }
+
         const bottomNav = document.getElementById('bottom-nav-bar');
         if (bottomNav) bottomNav.classList.add('hidden');
         
@@ -417,6 +420,7 @@ function aplicarPermisosRol(usuario) {
         if (typeof cargarUsuariosAdmin === 'function') cargarUsuariosAdmin();
 
     } else {
+        document.getElementById('tab-admin')?.remove();
         if (typeof window.aplicarEstadoRunner === 'function') window.aplicarEstadoRunner();
         if (typeof cargarMisPedidos === 'function') cargarMisPedidos();
     }
@@ -436,4 +440,4 @@ function restaurarSesionInterfaz() {
     }
 }
 
-window.iniciarCooldownReenvio = iniciarCooldownReenvio; // TEMPORAL para pruebas
+window.iniciarCooldownReenvio = iniciarCooldownReenvio;
