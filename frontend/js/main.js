@@ -195,21 +195,20 @@ document.querySelectorAll("#btn-postular-runner").forEach(applyBtn => {
         });
     }
 });
-// GUARDIÁN DEL ESTADO RUNNER: Vigila que auth.js u otros scripts no sobreescriban el botón
+
+let carruselPausado = false;          // true mientras el dedo está tocando el carrusel
+let ultimaInteraccionCarrusel = 0;    // momento en que soltaste el dedo
+
 setInterval(() => {
-    // Leemos directo de la memoria por si la variable isRunner se reinició
-    if (sessionStorage.getItem('isRunnerStatus') === 'true') {
-       document.querySelectorAll("#btn-postular-runner").forEach(applyBtn => {
-            // Solo lo modificamos si sigue de color azul (es decir, si no está deshabilitado)
-            if (!applyBtn.disabled) {
-                applyBtn.textContent = "✓ Ya eres Runner verificado";
-                applyBtn.disabled = true;
-                applyBtn.classList.remove("bg-blue-600");
-                applyBtn.classList.add("bg-emerald-600");
-            }
-        });
+    if (carruselPausado) return;                                      // no mover si lo estás tocando
+    if (Date.now() - ultimaInteraccionCarrusel < 3500) return;        // esperar un rato después de soltar
+
+    const tabInicio = document.getElementById('tab-inicio');
+    if (tabInicio && !tabInicio.classList.contains('hidden')) {
+        window.moverCarruselDestacados(1);
     }
-}, 500); // Se ejecuta cada medio segundo
+}, 3500);
+
   const searchingBox = document.getElementById("searching-box");
   const inicioOrderStatus = document.getElementById("inicio-order-status");
   const inicioOrderStatusText = document.getElementById("inicio-order-status-text");
@@ -6672,6 +6671,8 @@ setInterval(() => {
     let arrastrando = false, ejeDecidido = false, esHorizontal = false;
 
     contenedor.addEventListener('touchstart', (e) => {
+        carruselPausado = true;                       // ← NUEVO
+        ultimaInteraccionCarrusel = Date.now();
         const t = e.touches[0];
         inicioX = t.clientX;
         inicioY = t.clientY;
@@ -6703,6 +6704,8 @@ setInterval(() => {
 
     function terminar() {
         if (!arrastrando) return;
+        carruselPausado = false;                      // ← NUEVO
+        ultimaInteraccionCarrusel = Date.now(); 
         arrastrando = false;
         track.style.transition = ''; // vuelve la animación del CSS
 
