@@ -11,7 +11,7 @@ import productoRoutes from './routes/productoRoutes.js';
 import authRoutes from './routes/authRoutes.js';
 import pedidoRoutes from './routes/pedidoRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
-import { autenticar, soloRol, soloPropio, soloEntornoLocal } from './middleware/autenticar.js';
+import { autenticar, soloRol, soloPropio } from './middleware/autenticar.js';
 import { validarNombreCompleto } from './utils/validarNombre.js';
 
 if (!process.env.JWT_SECRET) {
@@ -39,8 +39,7 @@ app.use('/api/pedidos', autenticar);
 app.use('/api/chat', autenticar);
 app.use('/api/reportes', autenticar);
 app.use('/api/usuarios', autenticar);
-app.use('/api/admin', soloEntornoLocal, autenticar, soloRol(3));
-
+app.use('/api/admin', autenticar, soloRol(3));
 // ==========================================
 // RUTAS REFACTORIZADAS MVC
 // ==========================================
