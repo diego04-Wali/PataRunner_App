@@ -6662,6 +6662,65 @@ setInterval(() => {
     }
 }, 3500);
 
+// ===== SWIPE TÁCTIL DEL CARRUSEL =====
+(function () {
+    const track = document.getElementById('carrusel-track');
+    if (!track) return;
+    const contenedor = track.parentElement;
+
+    let inicioX = 0, inicioY = 0, deltaX = 0;
+    let arrastrando = false, ejeDecidido = false, esHorizontal = false;
+
+    contenedor.addEventListener('touchstart', (e) => {
+        const t = e.touches[0];
+        inicioX = t.clientX;
+        inicioY = t.clientY;
+        deltaX = 0;
+        arrastrando = true;
+        ejeDecidido = false;
+        esHorizontal = false;
+        track.style.transition = 'none'; // el track sigue al dedo sin retraso
+    }, { passive: true });
+
+    contenedor.addEventListener('touchmove', (e) => {
+        if (!arrastrando) return;
+        const t = e.touches[0];
+        const dx = t.clientX - inicioX;
+        const dy = t.clientY - inicioY;
+
+        // Decidir si el gesto es horizontal o vertical (scroll de página)
+        if (!ejeDecidido && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) {
+            ejeDecidido = true;
+            esHorizontal = Math.abs(dx) > Math.abs(dy);
+        }
+        if (!esHorizontal) return;
+
+        deltaX = dx;
+        const ancho = contenedor.offsetWidth;
+        const base = -indiceCarrusel * ancho;
+        track.style.transform = `translateX(${base + deltaX}px)`;
+    }, { passive: true });
+
+    function terminar() {
+        if (!arrastrando) return;
+        arrastrando = false;
+        track.style.transition = ''; // vuelve la animación del CSS
+
+        const umbral = contenedor.offsetWidth * 0.2; // 20% del ancho
+        if (esHorizontal && deltaX < -umbral) {
+            window.moverCarruselDestacados(1);   // deslizó a la izquierda → siguiente
+        } else if (esHorizontal && deltaX > umbral) {
+            window.moverCarruselDestacados(-1);  // deslizó a la derecha → anterior
+        } else {
+            // no llegó al umbral: regresa a su lugar
+            track.style.transform = `translateX(-${indiceCarrusel * 100}%)`;
+        }
+    }
+
+    contenedor.addEventListener('touchend', terminar);
+    contenedor.addEventListener('touchcancel', terminar);
+})();
+
 window.abrirModalPostulacion = function() {
     const modal = document.getElementById('postular-runner');
     if (modal) {
