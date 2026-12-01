@@ -1859,7 +1859,7 @@ actualizarBadgeRunnerActivos(entregas.length);
                     <div class="mt-3 flex items-start gap-2 rounded-xl bg-blue-50 border border-blue-100 px-3 py-2.5">
                         <i data-lucide="shield-alert" class="w-4 h-4 text-blue-600 shrink-0 mt-0.5"></i>
                         <p class="text-[11.5px] text-blue-900 leading-snug">
-                            <span class="font-bold">Pago adelantado:</span> no compres hasta que el alumno te pague y te envíe el comprobante por el chat.
+                            <span class="font-bold">Pago adelantado:</span> No compres hasta que el alumno te pague y te envíe el comprobante por el chat.
                         </p>
                     </div>`;
             }
