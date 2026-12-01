@@ -1541,8 +1541,10 @@ async function cargarPedidosDisponibles() {
         contenedor.innerHTML = '<p class="text-[12.5px] text-red-500 text-center py-8">Error al conectar con el servidor.</p>';
     }
 }
-// Ejecutar al cargar el archivo
-cargarPedidosDisponibles();
+
+if (sessionStorage.getItem('token') || localStorage.getItem('token')) {
+    cargarPedidosDisponibles();
+}
 
 // --- ACEPTAR UN PEDIDO (FUNCIÓN PARA EL RUNNER) ---
 async function aceptarPedido(id_pedido) {
@@ -1767,8 +1769,9 @@ pedidosActivos.forEach(pedido => {
     }
 }
 
-// Ejecutar automáticamente cuando cargue la página
-cargarMisPedidos();
+if (sessionStorage.getItem('token') || localStorage.getItem('token')) {
+    cargarMisPedidos();
+}
 
 function actualizarBadgeRunnerActivos(n) {
     const b = document.getElementById('badge-runner-activos');
@@ -3179,6 +3182,7 @@ setInterval(async () => {
     const userStr = sessionStorage.getItem('usuario');
     if (!userStr) return;
     const userData = JSON.parse(userStr);
+    if (userData.id_rol === 3) return;
 
 // 🚨 VERIFICACIÓN DE SEGURIDAD EN TIEMPO REAL
 try {

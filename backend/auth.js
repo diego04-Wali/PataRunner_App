@@ -39,3 +39,15 @@ const verificarToken = async (req, res, next) => {
 };
 
 export default verificarToken;
+
+if (usuario.id_rol === 3) {
+    sessionStorage.clear();
+    localStorage.clear();
+    Swal.fire({
+        title: 'Acceso solo para alumnos',
+        text: 'Esta aplicación es exclusiva para alumnos y runners. Usa la versión de escritorio para administrar.',
+        icon: 'info',
+        confirmButtonColor: '#2563eb'
+    });
+    return;
+}
