@@ -1867,10 +1867,11 @@ async function cargarEntregasActivas() {
                         </div>
                     </div>
 
-                                        ${bloqueTienda}
+                      ${bloqueTienda}
 
                     <div class="flex items-start gap-2.5 mt-3 bg-slate-50 border border-slate-100 rounded-2xl px-3 py-2.5">
-                        <i data-lucide="map-pin" ...
+                        <i data-lucide="map-pin" class="w-4 h-4 text-blue-600 mt-0.5 shrink-0"></i>
+                        <div class="min-w-0">
 
                     <div class="flex items-start gap-2.5 mt-3 bg-slate-50 border border-slate-100 rounded-2xl px-3 py-2.5">
                         <i data-lucide="map-pin" class="w-4 h-4 text-blue-600 mt-0.5 shrink-0"></i>

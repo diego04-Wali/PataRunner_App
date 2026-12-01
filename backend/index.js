@@ -482,15 +482,24 @@ app.get('/api/pedidos/runner/:id_runner', soloPropio('id_runner'), async (req, r
     try {
         const { id_runner } = req.params;
         const entregas = await pool.query(`
-            SELECT p.*, 
+            SELECT p.*,
                    u.nombre_completo AS nombre_cliente,
-                   u.foto_perfil AS alumno_foto
+                   u.foto_perfil     AS alumno_foto,
+                   MAX(t.nombre)     AS tienda,
+                   MAX(t.direccion)  AS tienda_direccion,
+                   MAX(t.horario)    AS tienda_horario,
+                   MAX(t.lat)        AS tienda_lat,
+                   MAX(t.lng)        AS tienda_lng
             FROM pedidos p
-            JOIN usuarios u ON p.id_cliente = u.id_usuario
+            JOIN usuarios u            ON p.id_cliente  = u.id_usuario
+            LEFT JOIN detalle_pedido dp ON p.id_pedido   = dp.id_pedido
+            LEFT JOIN productos pr      ON dp.id_producto = pr.id_producto
+            LEFT JOIN tiendas t         ON pr.id_tienda   = t.id_tienda
             WHERE p.id_runner = $1 AND p.estado = 'En Camino'
+            GROUP BY p.id_pedido, u.nombre_completo, u.foto_perfil
             ORDER BY p.id_pedido DESC
         `, [id_runner]);
-        
+
         res.status(200).json(entregas.rows);
     } catch (error) {
         console.error(error.message);
