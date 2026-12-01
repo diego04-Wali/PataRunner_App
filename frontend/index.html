@@ -661,11 +661,16 @@
             <p class="text-[13px] text-emerald-100 mt-1.5 leading-snug">Entrega pedidos entre tus clases y gana sin desviarte de tu ruta.</p>
 
             <!-- Pestañas Pedidos / Tiendas integradas -->
-            <div class="bg-emerald-900/30 p-1 rounded-full grid grid-cols-2 gap-1 mt-5">
+            <div class="bg-emerald-900/30 p-1 rounded-full grid grid-cols-3 gap-1 mt-5">
              <button id="btn-tab-pedidos" type="button" onclick="cambiarVistaRunner('disponibles')"
-               class="runner-subtab py-2 px-4 rounded-full text-xs font-bold transition-all bg-white text-emerald-800 shadow-sm">
-               Pedidos disponibles
-             </button>
+    class="runner-subtab py-2 px-2 rounded-full text-xs font-bold transition-all bg-white text-emerald-800 shadow-sm">
+    Disponibles
+  </button>
+  <button id="btn-tab-activos" type="button" onclick="cambiarVistaRunner('activos')"
+    class="runner-subtab py-2 px-2 rounded-full text-xs font-bold transition-all bg-transparent text-white hover:bg-white/10">
+    Activos
+    <span id="badge-runner-activos" class="hidden ml-1 px-1.5 py-0.5 rounded-full bg-amber-300 text-amber-950 text-[10px] font-extrabold">0</span>
+  </button>
              <button id="btn-tab-tiendas" type="button" onclick="cambiarVistaRunner('tiendas')"
              class="runner-subtab py-2 px-4 rounded-full text-xs font-bold transition-all bg-transparent text-white hover:bg-white/10">
                Directorio Tiendas
@@ -674,7 +679,7 @@
           </div>
 
           <!-- Contenedores Dinámicos -->
-          <div id="runner-entregas" class="mb-5 w-full px-5"></div>
+          <div id="runner-entregas" class="hidden mb-5 w-full px-5"></div>
           <div id="runner-disponibles" class="px-5 space-y-3 pb-2"></div>
           <div id="runner-tiendas" class="hidden px-5 space-y-3 pb-2"></div>
         </div>

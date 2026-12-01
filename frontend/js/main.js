@@ -1610,6 +1610,7 @@ async function aceptarPedido(id_pedido) {
             // Refrescamos las vistas del Runner
             if (typeof cargarPedidosDisponibles === 'function') cargarPedidosDisponibles();
             if (typeof cargarEntregasActivas === 'function') cargarEntregasActivas();
+            if (typeof cambiarVistaRunner === 'function') cambiarVistaRunner('activos');
 
         } else {
             Swal.fire({
@@ -1776,6 +1777,18 @@ pedidosActivos.forEach(pedido => {
 // Ejecutar automáticamente cuando cargue la página
 cargarMisPedidos();
 
+function actualizarBadgeRunnerActivos(n) {
+    const b = document.getElementById('badge-runner-activos');
+    if (!b) return;
+    b.textContent = n;
+    b.classList.toggle('hidden', n === 0);
+}
+
+async function cargarEntregasActivas() {
+    const contenedor = document.getElementById('runner-entregas');
+    if (!contenedor) return;
+
+
 async function cargarEntregasActivas() {
     const contenedor = document.getElementById('runner-entregas');
     if (!contenedor) return;
@@ -1792,12 +1805,11 @@ async function cargarEntregasActivas() {
         const entregas = await respuesta.json();
 
         if (!Array.isArray(entregas) || entregas.length === 0) {
-            const hayPedidos = document.querySelectorAll('#runner-disponibles .runner-order-card').length > 0;
-            contenedor.innerHTML = hayPedidos
-                ? '<p class="text-[12.5px] text-slate-400 text-center py-4">No tienes entregas en curso en este momento.</p>'
-                : '';
-            return;
-        }
+    actualizarBadgeRunnerActivos(0);
+    contenedor.innerHTML = '<p class="text-[12.5px] text-slate-400 text-center py-8">No tienes entregas en curso.<br />Acepta un pedido desde "Disponibles".</p>';
+    return;
+}
+actualizarBadgeRunnerActivos(entregas.length);
 
         const tarjetas = entregas.map((pedido) => {
             const nombre = pedido.nombre_cliente || pedido.alumno_nombre || 'Cliente';
@@ -2318,10 +2330,6 @@ async function cargarPedidosPendientes() {
 
         // 2. Si no hay pedidos, mostramos la ilustración animada sin reiniciar si ya está pintada
         if (pedidos.length === 0) {
-            const contEntregas = document.getElementById('runner-entregas');
-            if (contEntregas && !contEntregas.querySelector('.runner-order-card')) {
-                contEntregas.innerHTML = '';
-            }
 
             if (!contenedor.querySelector('.runner-idle-scene')) {
                 contenedor.innerHTML = `
@@ -2490,7 +2498,7 @@ async function cargarPedidosPendientes() {
 
                     <h3 class="text-sm font-bold text-slate-800">Todo tranquilo por el campus</h3>
                     <p class="text-xs text-slate-500 mt-1 max-w-[240px] leading-relaxed">
-                      No hay entregas ni pedidos disponibles ahora. ¡Toma un descanso, te avisaremos apenas caiga uno!
+                      No hay pedidos disponibles ahora. ¡Toma un descanso, te avisaremos apenas caiga uno!
                     </p>
                   </div>
                 `;
@@ -3393,32 +3401,28 @@ if (pedidoHoy.estado === 'Cancelado' && !pedidoHoy.alerta_mostrada) {
 // =================================================================
 
 function cambiarVistaRunner(vista) {
-    const btnPedidos = document.getElementById('btn-tab-pedidos');
-    const btnTiendas = document.getElementById('btn-tab-tiendas');
-    const contPedidos = document.getElementById('runner-disponibles');
-    const contTiendas = document.getElementById('runner-tiendas');
-    const contEntregas = document.getElementById('runner-entregas');
+    const botones = {
+        disponibles: document.getElementById('btn-tab-pedidos'),
+        activos: document.getElementById('btn-tab-activos'),
+        tiendas: document.getElementById('btn-tab-tiendas')
+    };
+    const contenedores = {
+        disponibles: document.getElementById('runner-disponibles'),
+        activos: document.getElementById('runner-entregas'),
+        tiendas: document.getElementById('runner-tiendas')
+    };
+    if (!botones.disponibles || !botones.tiendas || !contenedores[vista]) return;
 
-    if (!btnPedidos || !btnTiendas) return;
+    const clsOn  = "runner-subtab py-2 px-2 rounded-full text-xs font-bold transition-all bg-white text-emerald-800 shadow-sm";
+    const clsOff = "runner-subtab py-2 px-2 rounded-full text-xs font-bold transition-all bg-transparent text-white hover:bg-white/10";
 
-    if (vista === 'disponibles') {
-        btnPedidos.className = "runner-subtab py-2 px-4 rounded-full text-xs font-bold transition-all bg-white text-emerald-800 shadow-sm";
-        btnTiendas.className = "runner-subtab py-2 px-4 rounded-full text-xs font-bold transition-all bg-transparent text-white hover:bg-white/10";
-        
-        contPedidos.classList.remove('hidden');
-        if (contEntregas) contEntregas.classList.remove('hidden');
-        contTiendas.classList.add('hidden');
-        
-    } else if (vista === 'tiendas') {
-        btnTiendas.className = "runner-subtab py-2 px-4 rounded-full text-xs font-bold transition-all bg-white text-emerald-800 shadow-sm";
-        btnPedidos.className = "runner-subtab py-2 px-4 rounded-full text-xs font-bold transition-all bg-transparent text-white hover:bg-white/10";
-        
-        contTiendas.classList.remove('hidden');
-        contPedidos.classList.add('hidden');
-        if (contEntregas) contEntregas.classList.add('hidden');
-        
-        cargarDirectorioTiendas();
-    }
+    Object.keys(botones).forEach(k => {
+        if (botones[k]) botones[k].className = (k === vista) ? clsOn : clsOff;
+        if (contenedores[k]) contenedores[k].classList.toggle('hidden', k !== vista);
+    });
+
+    if (vista === 'activos' && typeof cargarEntregasActivas === 'function') cargarEntregasActivas();
+    if (vista === 'tiendas') cargarDirectorioTiendas();
 }
 window.cambiarVistaRunner = cambiarVistaRunner;
 
