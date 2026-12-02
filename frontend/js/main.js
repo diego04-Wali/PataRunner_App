@@ -2129,6 +2129,7 @@ async function cargarMensajes(id_pedido) {
             return;
         }
 
+                let html = '';
         mensajes.forEach(msg => {
             const soyYo = msg.id_remitente === miIdUsuarioReal;
             const alineacion = soyYo ? 'flex justify-end' : 'flex justify-start';
@@ -2139,19 +2140,24 @@ async function cargarMensajes(id_pedido) {
             let contenidoMensaje = msg.mensaje || "";
             if (contenidoMensaje.startsWith('[IMG]')) {
                 const base64Data = contenidoMensaje.replace('[IMG]', '');
-                // Carga diferida y asíncrona para fluidez visual rápida
-                contenidoMensaje = `<img src="${base64Data}" loading="lazy" decoding="async" class="rounded-xl max-w-full max-h-60 object-cover" alt="Evidencia">`;
+                // Solo se pinta si de verdad es una imagen en base64 (evita código raro dentro del chat)
+                if (/^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(base64Data)) {
+                    contenidoMensaje = `<img src="${base64Data}" loading="lazy" decoding="async" class="chat-img cursor-zoom-in rounded-xl max-w-full max-h-60 object-cover" alt="Evidencia">`;
+                } else {
+                    contenidoMensaje = '<span class="italic opacity-70">[Imagen no válida]</span>';
+                }
             }
 
-            const burbujaHTML = `
+            html += `
                 <div class="${alineacion} mb-2.5">
                     <div class="${estiloBurbuja}">
                         ${contenidoMensaje}
                     </div>
                 </div>
             `;
-            contenedor.innerHTML += burbujaHTML;
         });
+        contenedor.innerHTML = html;
+        
 
         // Bajar el scroll automáticamente al final
         contenedor.scrollTop = contenedor.scrollHeight;
@@ -2160,6 +2166,49 @@ async function cargarMensajes(id_pedido) {
         console.error("Error crítico al cargar mensajes:", error);
     }
 }
+
+// ===== VISOR DE IMÁGENES DEL CHAT (clic para ampliar) =====
+function abrirVisorImagen(src) {
+    let visor = document.getElementById('visor-imagen-chat');
+    if (!visor) {
+        visor = document.createElement('div');
+        visor.id = 'visor-imagen-chat';
+        visor.className = 'fixed inset-0 z-[200] hidden items-center justify-center bg-black/90 p-4';
+        visor.innerHTML = `
+            <button type="button" id="visor-imagen-cerrar" aria-label="Cerrar"
+                class="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/15 text-white flex items-center justify-center text-xl hover:bg-white/25 active:scale-95 transition">&#10005;</button>
+            <img id="visor-imagen-img" alt="Imagen ampliada" class="max-w-full max-h-full object-contain rounded-lg shadow-2xl select-none">
+        `;
+        document.body.appendChild(visor);
+        // Cerrar al tocar el fondo o la X (no al tocar la imagen)
+        visor.addEventListener('click', (e) => {
+            if (e.target.id !== 'visor-imagen-img') cerrarVisorImagen();
+        });
+    }
+    document.getElementById('visor-imagen-img').src = src;
+    visor.classList.remove('hidden');
+    visor.classList.add('flex');
+    if (visor.animate) visor.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' });
+}
+
+function cerrarVisorImagen() {
+    const visor = document.getElementById('visor-imagen-chat');
+    if (!visor) return;
+    visor.classList.add('hidden');
+    visor.classList.remove('flex');
+    document.getElementById('visor-imagen-img').src = '';
+}
+
+// Escape cierra el visor
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') cerrarVisorImagen();
+});
+
+// Un solo listener para todas las imágenes del chat (sirve aunque el chat se vuelva a pintar)
+document.addEventListener('click', (e) => {
+    const img = e.target.closest ? e.target.closest('img.chat-img') : null;
+    if (img) abrirVisorImagen(img.src);
+});
 
 // 4. Enviar un nuevo mensaje
 async function enviarMensaje() {
