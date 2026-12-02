@@ -2167,16 +2167,152 @@ async function cargarMensajes(id_pedido) {
     }
 }
 
-// ===== VISOR DE IMÁGENES DEL CHAT (clic para ampliar) =====
+// ===== VISOR DE IMÁGENES DEL CHAT (clic para ampliar, zoom con dedos y doble toque) =====
+function activarGestosVisor(visor, img) {
+    const MIN = 1, MAX = 5;
+    let s = 1, tx = 0, ty = 0;                 // escala y desplazamiento actuales
+    const punteros = new Map();                // dedos activos: id -> {x, y}
+    let inicio = null;                         // datos al empezar el gesto de pellizco
+    let origen = { x: 0, y: 0 };               // dónde empezó el toque
+    let movio = false, tDown = 0;
+    let ultimoToque = { t: 0, x: 0, y: 0 };    // para detectar el doble toque
+
+    img.style.touchAction = 'none';
+    visor.style.touchAction = 'none';
+    img.draggable = false;
+
+    const centro = () => {
+        const r = visor.getBoundingClientRect();
+        return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    };
+
+    // Evita que la imagen se salga demasiado de la pantalla
+    function limitar() {
+        const maxX = Math.max(0, (img.offsetWidth * s - visor.clientWidth) / 2);
+        const maxY = Math.max(0, (img.offsetHeight * s - visor.clientHeight) / 2);
+        tx = Math.min(maxX, Math.max(-maxX, tx));
+        ty = Math.min(maxY, Math.max(-maxY, ty));
+        if (s <= MIN) { tx = 0; ty = 0; }
+    }
+
+    function aplicar(animar) {
+        img.style.transition = animar ? 'transform 200ms ease-out' : 'none';
+        img.style.transform = `translate(${tx}px, ${ty}px) scale(${s})`;
+        img.style.cursor = s > 1 ? 'grab' : 'zoom-in';
+    }
+
+    // Cambia el zoom manteniendo fijo el punto (px, py) de la pantalla
+    function zoomEn(px, py, nuevaEscala, animar) {
+        const c = centro();
+        const lx = (px - c.x - tx) / s;
+        const ly = (py - c.y - ty) / s;
+        s = Math.min(MAX, Math.max(MIN, nuevaEscala));
+        tx = px - c.x - s * lx;
+        ty = py - c.y - s * ly;
+        limitar();
+        aplicar(animar);
+    }
+
+    img.addEventListener('pointerdown', (e) => {
+        img.setPointerCapture(e.pointerId);
+        punteros.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (punteros.size === 1) {
+            movio = false;
+            tDown = Date.now();
+            origen = { x: e.clientX, y: e.clientY };
+        }
+        if (punteros.size === 2) {
+            const [a, b] = [...punteros.values()];
+            const c = centro();
+            const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+            inicio = {
+                dist: Math.hypot(a.x - b.x, a.y - b.y) || 1,
+                s,
+                lx: (mx - c.x - tx) / s,   // punto de la imagen que queda bajo los dedos
+                ly: (my - c.y - ty) / s
+            };
+            movio = true;                  // ya no es un toque simple
+        }
+    });
+
+    img.addEventListener('pointermove', (e) => {
+        if (!punteros.has(e.pointerId)) return;
+        const previo = punteros.get(e.pointerId);
+        punteros.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+        if (punteros.size === 2 && inicio) {
+            // Pellizco: acerca o aleja
+            const [a, b] = [...punteros.values()];
+            const dist = Math.hypot(a.x - b.x, a.y - b.y);
+            const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+            const c = centro();
+            s = Math.min(MAX, Math.max(MIN, inicio.s * dist / inicio.dist));
+            tx = mx - c.x - s * inicio.lx;
+            ty = my - c.y - s * inicio.ly;
+            limitar();
+            aplicar(false);
+        } else if (punteros.size === 1) {
+            if (Math.hypot(e.clientX - origen.x, e.clientY - origen.y) > 10) movio = true;
+            if (s > 1) {
+                // Arrastrar con un dedo cuando ya hay zoom
+                tx += e.clientX - previo.x;
+                ty += e.clientY - previo.y;
+                limitar();
+                aplicar(false);
+            }
+        }
+    });
+
+    function soltar(e) {
+        if (!punteros.has(e.pointerId)) return;
+        const eraUnico = punteros.size === 1;
+        punteros.delete(e.pointerId);
+        if (punteros.size < 2) inicio = null;
+
+        // Toque simple: si es el segundo seguido, es doble toque
+        if (eraUnico && !movio && e.type === 'pointerup' && Date.now() - tDown < 300) {
+            const ahora = Date.now();
+            const cerca = Math.hypot(e.clientX - ultimoToque.x, e.clientY - ultimoToque.y) < 40;
+            if (ahora - ultimoToque.t < 300 && cerca) {
+                zoomEn(e.clientX, e.clientY, s > 1.05 ? 1 : 2.5, true);
+                ultimoToque = { t: 0, x: 0, y: 0 };
+            } else {
+                ultimoToque = { t: ahora, x: e.clientX, y: e.clientY };
+            }
+        }
+        // Si quedó casi sin zoom, vuelve al centro
+        if (s <= 1.02) { s = 1; tx = 0; ty = 0; aplicar(true); }
+    }
+    img.addEventListener('pointerup', soltar);
+    img.addEventListener('pointercancel', soltar);
+
+    // Rueda del mouse (computador)
+    visor.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        zoomEn(e.clientX, e.clientY, s * Math.exp(-e.deltaY * 0.002), false);
+    }, { passive: false });
+
+    // Evita el zoom de página de Safari en iPhone mientras el visor está abierto
+    ['gesturestart', 'gesturechange'].forEach(ev => visor.addEventListener(ev, (e) => e.preventDefault()));
+
+    // Volver a tamaño normal (al abrir una foto nueva)
+    visor._resetZoom = () => {
+        s = 1; tx = 0; ty = 0;
+        punteros.clear(); inicio = null;
+        ultimoToque = { t: 0, x: 0, y: 0 };
+        aplicar(false);
+    };
+}
+
 function abrirVisorImagen(src) {
     let visor = document.getElementById('visor-imagen-chat');
     if (!visor) {
         visor = document.createElement('div');
         visor.id = 'visor-imagen-chat';
-        visor.className = 'fixed inset-0 z-[200] hidden items-center justify-center bg-black/90 p-4';
+        visor.className = 'fixed inset-0 z-[200] hidden items-center justify-center bg-black/90 p-4 overflow-hidden';
         visor.innerHTML = `
             <button type="button" id="visor-imagen-cerrar" aria-label="Cerrar"
-                class="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/15 text-white flex items-center justify-center text-xl hover:bg-white/25 active:scale-95 transition">&#10005;</button>
+                class="absolute top-4 right-4 z-10 w-10 h-10 rounded-full bg-white/15 text-white flex items-center justify-center text-xl hover:bg-white/25 active:scale-95 transition">&#10005;</button>
             <img id="visor-imagen-img" alt="Imagen ampliada" class="max-w-full max-h-full object-contain rounded-lg shadow-2xl select-none">
         `;
         document.body.appendChild(visor);
@@ -2184,7 +2320,9 @@ function abrirVisorImagen(src) {
         visor.addEventListener('click', (e) => {
             if (e.target.id !== 'visor-imagen-img') cerrarVisorImagen();
         });
+        activarGestosVisor(visor, document.getElementById('visor-imagen-img'));
     }
+    visor._resetZoom();
     document.getElementById('visor-imagen-img').src = src;
     visor.classList.remove('hidden');
     visor.classList.add('flex');
