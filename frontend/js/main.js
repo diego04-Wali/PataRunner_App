@@ -6942,3 +6942,44 @@ window.abrirModalPostulacion = function() {
     scroller.addEventListener('scroll', actualizar, { passive: true });
     actualizar();
 })();
+
+// ===== CERRAR MODALES AL TOCAR FUERA (zona en blanco) =====
+(function activarCierreAlTocarFuera() {
+    const ocultar = (el) => { el.classList.add('hidden'); el.classList.remove('flex'); };
+
+    // id del modal → cómo se cierra. Los que tienen lógica propia usan su función.
+    const MODALES = {
+        'cart-modal':                ocultar,
+        'product-modal':             ocultar,
+        'specify-modal':             ocultar,
+        'chat-modal':                () => window.cerrarChat && window.cerrarChat(),
+        'modal-editar-perfil':       () => window.cerrarModalEditarPerfil && window.cerrarModalEditarPerfil(),
+        'modal-reportar-incidencia': () => window.cerrarModalReporte && window.cerrarModalReporte(),
+        'modal-resena-app':          () => window.cerrarModalResenaApp && window.cerrarModalResenaApp(),
+        'modal-nueva-tienda':        () => window.cerrarModalNuevaTienda && window.cerrarModalNuevaTienda(),
+        'modal-nuevo-producto':      () => window.cerrarModalNuevoProducto && window.cerrarModalNuevoProducto(),
+    };
+
+    // Recordamos dónde empezó la pulsación: si alguien arrastra desde dentro de la
+    // tarjeta (por ejemplo, para seleccionar texto) y suelta fuera, NO debe cerrarse.
+    let origenPulsacion = null;
+    document.addEventListener('pointerdown', (e) => { origenPulsacion = e.target; }, true);
+
+    document.addEventListener('click', (e) => {
+        const fondo = e.target;
+        if (!fondo || !fondo.id || !MODALES[fondo.id]) return;   // solo si tocó el fondo del propio modal
+        if (origenPulsacion !== fondo) return;                    // la pulsación empezó dentro: no cerrar
+        if (fondo.classList.contains('hidden')) return;           // ya está cerrado
+        MODALES[fondo.id](fondo);
+    });
+
+    // De regalo: en computadora, la tecla Esc cierra el último modal abierto
+    document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        const abierto = Object.keys(MODALES)
+            .map(id => document.getElementById(id))
+            .filter(el => el && !el.classList.contains('hidden'))
+            .pop();
+        if (abierto) MODALES[abierto.id](abierto);
+    });
+})();
