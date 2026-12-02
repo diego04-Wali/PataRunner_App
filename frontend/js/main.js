@@ -2231,6 +2231,17 @@ async function enviarImagenChat(event) {
         input.disabled = true;
     }
 
+        if (!file.type.startsWith('image/')) {
+        Swal.fire({ icon: 'warning', title: 'Archivo no permitido', text: 'Solo puedes enviar imágenes (JPG, PNG o WEBP).', confirmButtonColor: '#2563eb' });
+        event.target.value = '';
+        return;
+    }
+    if (file.size > 15 * 1024 * 1024) {
+        Swal.fire({ icon: 'warning', title: 'Imagen muy pesada', text: 'El tamaño máximo es 15 MB.', confirmButtonColor: '#2563eb' });
+        event.target.value = '';
+        return;
+    }
+
     // Convertir y comprimir la foto usando Canvas HTML5
     const reader = new FileReader();
     reader.onload = function (e) {
@@ -2301,6 +2312,16 @@ async function enviarImagenChat(event) {
                 event.target.value = '';
             }
         };
+
+                img.onerror = function () {
+            if (input) {
+                input.placeholder = placeholderOriginal;
+                input.disabled = false;
+            }
+            event.target.value = '';
+            Swal.fire({ icon: 'error', title: 'No se pudo leer la imagen', text: 'Prueba con otra imagen.', confirmButtonColor: '#2563eb' });
+        };
+
         img.src = e.target.result;
     };
     reader.readAsDataURL(file);
