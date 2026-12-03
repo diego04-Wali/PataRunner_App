@@ -6854,12 +6854,12 @@ window.moverCarruselDestacados = function(direccion) {
 
     document.querySelectorAll('.carrusel-dot').forEach((dot, idx) => {
         if (idx === indiceCarrusel) {
-            dot.classList.remove('w-1.5', 'bg-slate-300');
-            dot.classList.add('w-4', 'bg-blue-600');
-        } else {
-            dot.classList.remove('w-4', 'bg-blue-600');
-            dot.classList.add('w-1.5', 'bg-slate-300');
-        }
+    dot.classList.remove('w-1.5', 'bg-white/40');
+    dot.classList.add('w-5', 'bg-white');
+} else {
+    dot.classList.remove('w-5', 'bg-white');
+    dot.classList.add('w-1.5', 'bg-white/40');
+}
     });
 };
 
@@ -6873,7 +6873,11 @@ function textoSeguroDestacado(t) {
 
 function imagenDestacadoHTML(p) {
     const c = String(p.categoria || '').toLowerCase();
-    const emoji = c.includes('almuerzo') ? '🍱' : c.includes('til') ? '📁' : '🥤';
+    const n = String(p.nombre || '').toLowerCase();
+    const emoji = n.includes('pizza') ? '🍕'
+            : n.includes('burger') || n.includes('hamburg') ? '🍔'
+            : c.includes('almuerzo') ? '🍱'
+            : c.includes('til') ? '📁' : '🥤';
     const img = (p.imagen || '').trim();
     if (img && img !== 'placeholder.jpg') {
         return `<img src="${textoSeguroDestacado(img)}" alt="${textoSeguroDestacado(p.nombre)}"
@@ -6901,41 +6905,41 @@ window.cargarDestacadosUTP = async function () {
         window.destacadosUTP = top;
 
         track.innerHTML = top.map((p, idx) => `
-            <div class="w-full shrink-0 p-4 flex items-center justify-between gap-3.5 bg-gradient-to-br from-slate-900 via-slate-900 to-blue-950 text-white relative overflow-hidden">
-              <!-- Destello decorativo sutil de fondo -->
-              <div class="absolute -right-6 -bottom-6 w-28 h-28 rounded-full bg-cyan-500/15 blur-xl pointer-events-none"></div>
+  <div class="w-full shrink-0 px-4 pt-4 pb-8 flex items-center justify-between gap-3.5 bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-600 text-white relative overflow-hidden">
+    <div class="absolute -right-8 -top-8 w-32 h-32 rounded-full bg-white/15 blur-2xl pointer-events-none"></div>
+    <div class="absolute -left-6 -bottom-10 w-28 h-28 rounded-full bg-fuchsia-300/20 blur-2xl pointer-events-none"></div>
 
-              <div class="flex-1 min-w-0 z-10">
-                <div class="flex items-center gap-1.5 mb-2">
-                  <span class="inline-flex items-center gap-1 bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 text-[9.5px] font-bold px-2 py-0.5 rounded-full">
-                    📍 ${textoSeguroDestacado(p.tienda)}${p.ubicacion ? ' • ' + textoSeguroDestacado(p.ubicacion) : ''}
-                  </span>
-                  ${idx === 0 ? '<span class="bg-amber-400/20 text-amber-300 text-[9px] font-extrabold px-1.5 py-0.5 rounded-md">TOP #1</span>' : ''}
-                </div>
+    <div class="flex-1 min-w-0 z-10">
+      <div class="flex items-center gap-1.5 mb-2 min-w-0">
+        <span class="inline-flex items-center gap-1 min-w-0 bg-white/15 backdrop-blur border border-white/25 text-white text-[9.5px] font-bold px-2 py-0.5 rounded-full">
+          <span class="truncate">📍 ${textoSeguroDestacado(p.tienda)}${p.ubicacion ? ' • ' + textoSeguroDestacado(p.ubicacion) : ''}</span>
+        </span>
+        ${idx === 0 ? '<span class="shrink-0 bg-amber-300 text-amber-900 text-[9px] font-extrabold px-1.5 py-0.5 rounded-md">TOP #1</span>' : ''}
+      </div>
 
-                <h3 class="text-[15px] font-extrabold text-white leading-tight truncate">${textoSeguroDestacado(p.nombre)}</h3>
-                <p class="text-[11px] text-slate-300/90 truncate mt-0.5 mb-3">
-                  ${textoSeguroDestacado(p.descripcion || 'Favorito de los estudiantes en campus')}
-                </p>
+      <h3 class="text-[16px] font-extrabold text-white leading-tight truncate">${textoSeguroDestacado(p.nombre)}</h3>
+      <p class="text-[11px] text-white/80 line-clamp-2 leading-snug mt-0.5 mb-3">
+        ${textoSeguroDestacado(p.descripcion || 'Favorito de los estudiantes en campus')}
+      </p>
 
-                <div class="flex items-center gap-2.5">
-                  <span class="font-mono-stat text-[14px] font-extrabold text-cyan-300">S/ ${Number(p.precio).toFixed(2)}</span>
-                  <button onclick="agregarDestacadoUTP(${Number(p.id_producto)})"
-                    class="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 active:scale-95 text-white text-[11px] font-bold flex items-center gap-1 transition-all shadow-md shadow-blue-950/50 border border-blue-400/30">
-                    <i data-lucide="plus" class="w-3.5 h-3.5"></i> Añadir
-                  </button>
-                </div>
-              </div>
+      <div class="flex items-center gap-3">
+        <span class="font-mono-stat text-[16px] font-extrabold text-white tracking-tight">S/ ${Number(p.precio).toFixed(2)}</span>
+        <button onclick="agregarDestacadoUTP(${Number(p.id_producto)})"
+          class="px-4 py-2 rounded-full bg-white text-indigo-700 hover:bg-indigo-50 active:scale-95 text-[11px] font-extrabold flex items-center gap-1 transition-all shadow-lg shadow-indigo-900/30">
+          <i data-lucide="plus" class="w-3.5 h-3.5"></i> Añadir
+        </button>
+      </div>
+    </div>
 
-              <div class="w-22 h-22 w-[86px] h-[86px] rounded-2xl bg-slate-800/90 border border-white/15 shadow-lg flex items-center justify-center text-4xl shrink-0 overflow-hidden z-10">
-                ${imagenDestacadoHTML(p)}
-              </div>
-            </div>`).join('');
+    <div class="w-[92px] h-[92px] rounded-3xl bg-white/15 backdrop-blur border border-white/25 shadow-xl flex items-center justify-center text-5xl shrink-0 overflow-hidden z-10">
+      ${imagenDestacadoHTML(p)}
+    </div>
+  </div>`).join('');
 
         const dots = document.querySelector('.carrusel-dot')?.parentElement;
         if (dots) {
             dots.innerHTML = top.map((_, i) =>
-                `<span class="carrusel-dot ${i === 0 ? 'w-4 bg-cyan-400' : 'w-1.5 bg-slate-600'} h-1.5 rounded-full transition-all"></span>`
+            `<span class="carrusel-dot ${i === 0 ? 'w-5 bg-white' : 'w-1.5 bg-white/40'} h-1.5 rounded-full transition-all"></span>`
             ).join('');
         }
 
