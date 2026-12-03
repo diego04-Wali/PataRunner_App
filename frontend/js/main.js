@@ -3092,10 +3092,9 @@ function renderizarTienda(nombreTienda) {
             </div>
             ${dir ? `<p class="text-[11px] text-slate-500 mb-2 px-1">📍 ${dir}</p>` : ''}`;
     }
-    for (const [seccion, listaProductos] of Object.entries(grupos)) {
-        if (catActiva && ['almuerzo', 'externo'].includes(catActiva.toLowerCase()))
+        for (const [seccion, listaProductos] of Object.entries(grupos)) {
         htmlFinal += `<h4 class="text-xs font-bold text-slate-800 mt-4 mb-2 px-1">${seccion}</h4>`;
-        
+
         listaProductos.forEach(producto => {
             const precioFormateado = Number(producto.precio).toFixed(2);
 
