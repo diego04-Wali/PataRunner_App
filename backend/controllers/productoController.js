@@ -127,3 +127,27 @@ export const actualizarNombreProducto = async (req, res) => {
         res.status(500).json({ error: 'Error al actualizar el nombre.' });
     }
 };
+
+export const actualizarSubcategoriaProducto = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const subcategoria = String(req.body.subcategoria ?? '').trim();
+
+        if (!subcategoria) {
+            return res.status(400).json({ error: 'La sección no puede estar vacía.' });
+        }
+        if (subcategoria.length > 50) {
+            return res.status(400).json({ error: 'El nombre de la sección es demasiado largo (máximo 50 caracteres).' });
+        }
+
+        const result = await pool.query('UPDATE productos SET subcategoria = $1 WHERE id_producto = $2', [subcategoria, id]);
+        if (result.rowCount === 0) {
+            return res.status(404).json({ error: 'Producto no encontrado.' });
+        }
+
+        res.status(200).json({ success: true, message: 'Sección del producto actualizada.' });
+    } catch (error) {
+        console.error('Error al actualizar sección del producto:', error.message);
+        res.status(500).json({ error: 'Error al actualizar la sección.' });
+    }
+};
