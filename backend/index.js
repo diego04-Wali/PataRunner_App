@@ -913,6 +913,34 @@ app.post('/api/admin/tiendas', async (req, res) => {
     }
 });
 
+app.patch('/api/admin/tiendas/:id/logo', async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { logo } = req.body;
+
+        if (!logo) {
+            return res.status(400).json({ error: 'El logo de la tienda es obligatorio.' });
+        }
+
+        const tiendaRes = await pool.query('SELECT nombre FROM tiendas WHERE id_tienda = $1', [id]);
+        if (tiendaRes.rows.length === 0) {
+            return res.status(404).json({ error: 'Tienda no encontrada.' });
+        }
+
+        // 🛡️ VALIDACIÓN DE LOGO CON IA (Gemini)
+        const validacion = await validarImagenConGemini(logo, { tipo: 'logo', tienda: tiendaRes.rows[0].nombre });
+        if (!validacion.esValida) {
+            return res.status(validacion.tecnico ? 503 : 400).json({ error: validacion.motivo });
+        }
+
+        await pool.query('UPDATE tiendas SET logo = $1 WHERE id_tienda = $2', [logo, id]);
+        res.status(200).json({ success: true, message: 'Logo de la tienda actualizado.' });
+    } catch (error) {
+        console.error('Error en PATCH /api/admin/tiendas/:id/logo:', error.message);
+        res.status(500).json({ error: 'Error al actualizar el logo.' });
+    }
+});
+
 // ==========================================
 // ACTUALIZAR PERFIL DE USUARIO
 // ==========================================

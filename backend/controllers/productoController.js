@@ -63,3 +63,43 @@ export const eliminarProducto = async (req, res) => {
         res.status(500).json({ error: 'Error al eliminar el producto.' });
     }
 };
+
+export const actualizarImagenProducto = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { imagen } = req.body;
+
+        if (!imagen) {
+            return res.status(400).json({ error: 'La imagen del producto es obligatoria.' });
+        }
+
+        const prodRes = await pool.query(
+            `SELECT p.nombre, p.categoria, t.nombre AS nombre_tienda
+             FROM productos p
+             LEFT JOIN tiendas t ON p.id_tienda = t.id_tienda
+             WHERE p.id_producto = $1`,
+            [id]
+        );
+        if (prodRes.rows.length === 0) {
+            return res.status(404).json({ error: 'Producto no encontrado.' });
+        }
+        const { nombre, categoria, nombre_tienda } = prodRes.rows[0];
+
+        // 🛡️ VALIDACIÓN DE IMAGEN CON IA (Gemini)
+        const validacion = await validarImagenConGemini(imagen, {
+            tipo: 'producto',
+            nombre,
+            categoria,
+            tienda: nombre_tienda
+        });
+        if (!validacion.esValida) {
+            return res.status(validacion.tecnico ? 503 : 400).json({ error: validacion.motivo });
+        }
+
+        await pool.query('UPDATE productos SET imagen = $1 WHERE id_producto = $2', [imagen, id]);
+        res.status(200).json({ success: true, message: 'Imagen del producto actualizada.' });
+    } catch (error) {
+        console.error('Error al actualizar imagen del producto:', error.message);
+        res.status(500).json({ error: 'Error al actualizar la imagen.' });
+    }
+};
