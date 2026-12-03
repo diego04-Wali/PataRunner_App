@@ -6900,23 +6900,34 @@ window.cargarDestacadosUTP = async function () {
 
         window.destacadosUTP = top;
 
-        track.innerHTML = top.map(p => `
-            <div class="w-full shrink-0 p-3.5 flex items-center justify-between gap-3 bg-gradient-to-r from-slate-50 via-white to-blue-50/60">
-              <div class="flex-1 min-w-0">
-                <span class="inline-flex items-center gap-1 bg-slate-900 text-white text-[9.5px] font-bold px-2 py-0.5 rounded-md mb-1.5">
-                  📍 ${textoSeguroDestacado(p.tienda)}${p.ubicacion ? ' • ' + textoSeguroDestacado(p.ubicacion) : ''}
-                </span>
-                <h3 class="text-[14px] font-extrabold text-slate-900 truncate">${textoSeguroDestacado(p.nombre)}</h3>
-                <p class="text-[11px] text-slate-500 truncate mb-2.5">${textoSeguroDestacado(p.descripcion || '')}</p>
-                <div class="flex items-center gap-2">
-                  <span class="font-mono-stat text-[13px] font-extrabold text-blue-700">S/ ${Number(p.precio).toFixed(2)}</span>
+        track.innerHTML = top.map((p, idx) => `
+            <div class="w-full shrink-0 p-4 flex items-center justify-between gap-3.5 bg-gradient-to-br from-slate-900 via-slate-900 to-blue-950 text-white relative overflow-hidden">
+              <!-- Destello decorativo sutil de fondo -->
+              <div class="absolute -right-6 -bottom-6 w-28 h-28 rounded-full bg-cyan-500/15 blur-xl pointer-events-none"></div>
+
+              <div class="flex-1 min-w-0 z-10">
+                <div class="flex items-center gap-1.5 mb-2">
+                  <span class="inline-flex items-center gap-1 bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 text-[9.5px] font-bold px-2 py-0.5 rounded-full">
+                    📍 ${textoSeguroDestacado(p.tienda)}${p.ubicacion ? ' • ' + textoSeguroDestacado(p.ubicacion) : ''}
+                  </span>
+                  ${idx === 0 ? '<span class="bg-amber-400/20 text-amber-300 text-[9px] font-extrabold px-1.5 py-0.5 rounded-md">TOP #1</span>' : ''}
+                </div>
+
+                <h3 class="text-[15px] font-extrabold text-white leading-tight truncate">${textoSeguroDestacado(p.nombre)}</h3>
+                <p class="text-[11px] text-slate-300/90 truncate mt-0.5 mb-3">
+                  ${textoSeguroDestacado(p.descripcion || 'Favorito de los estudiantes en campus')}
+                </p>
+
+                <div class="flex items-center gap-2.5">
+                  <span class="font-mono-stat text-[14px] font-extrabold text-cyan-300">S/ ${Number(p.precio).toFixed(2)}</span>
                   <button onclick="agregarDestacadoUTP(${Number(p.id_producto)})"
-                    class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-[11px] font-bold flex items-center gap-1 transition-all shadow-xs">
+                    class="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 active:scale-95 text-white text-[11px] font-bold flex items-center gap-1 transition-all shadow-md shadow-blue-950/50 border border-blue-400/30">
                     <i data-lucide="plus" class="w-3.5 h-3.5"></i> Añadir
                   </button>
                 </div>
               </div>
-              <div class="w-20 h-20 rounded-2xl bg-blue-100/70 border border-blue-200/60 flex items-center justify-center text-4xl shrink-0 overflow-hidden">
+
+              <div class="w-22 h-22 w-[86px] h-[86px] rounded-2xl bg-slate-800/90 border border-white/15 shadow-lg flex items-center justify-center text-4xl shrink-0 overflow-hidden z-10">
                 ${imagenDestacadoHTML(p)}
               </div>
             </div>`).join('');
@@ -6924,7 +6935,7 @@ window.cargarDestacadosUTP = async function () {
         const dots = document.querySelector('.carrusel-dot')?.parentElement;
         if (dots) {
             dots.innerHTML = top.map((_, i) =>
-                `<span class="carrusel-dot ${i === 0 ? 'w-4 bg-blue-600' : 'w-1.5 bg-slate-300'} h-1.5 rounded-full transition-all"></span>`
+                `<span class="carrusel-dot ${i === 0 ? 'w-4 bg-cyan-400' : 'w-1.5 bg-slate-600'} h-1.5 rounded-full transition-all"></span>`
             ).join('');
         }
 
