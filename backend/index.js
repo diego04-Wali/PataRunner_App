@@ -876,6 +876,137 @@ app.get('/api/admin/kpis', async (req, res) => {
 });
 
 // ==========================================
+// MÓDULO ADMIN: EXPORTAR DATOS (Excel / PDF)
+// ==========================================
+const FECHA_LIMA = `(p.fecha_pedido::timestamptz AT TIME ZONE 'America/Lima')`;
+const ENTREGADO = `p.estado IN ('Entregado','Finalizado')`;
+
+function leerRango(req) {
+    const re = /^\d{4}-\d{2}-\d{2}$/;
+    const { desde, hasta } = req.query;
+    if (!re.test(desde || '') || !re.test(hasta || '') || desde > hasta) return null;
+    return { desde, hasta };
+}
+
+app.get('/api/admin/exportar/pedidos', async (req, res) => {
+    const rango = leerRango(req);
+    if (!rango) return res.status(400).json({ error: 'Rango de fechas inválido.' });
+    const estado = String(req.query.estado || 'todos');
+    try {
+        const result = await pool.query(`
+            SELECT
+                p.id_pedido,
+                to_char(${FECHA_LIMA}, 'YYYY-MM-DD HH24:MI') AS fecha,
+                p.estado,
+                u1.nombre_completo AS cliente,
+                u2.nombre_completo AS runner,
+                COALESCE(string_agg(DISTINCT t.nombre, ', '), '-') AS tienda,
+                COALESCE(string_agg(DISTINCT pr.nombre || ' x' || dp.cantidad, ', '), p.descripcion_pedido) AS detalle,
+                p.ubicacion_entrega,
+                COALESCE(SUM(dp.subtotal), 0) AS total_catalogo,
+                p.tarifa_entrega,
+                p.calificacion
+            FROM pedidos p
+            LEFT JOIN usuarios u1 ON p.id_cliente = u1.id_usuario
+            LEFT JOIN usuarios u2 ON p.id_runner = u2.id_usuario
+            LEFT JOIN detalle_pedido dp ON dp.id_pedido = p.id_pedido
+            LEFT JOIN productos pr ON dp.id_producto = pr.id_producto
+            LEFT JOIN tiendas t ON pr.id_tienda = t.id_tienda
+            WHERE ${FECHA_LIMA}::date BETWEEN $1::date AND $2::date
+              AND ($3::text = 'todos' OR p.estado = $3::text
+                   OR ($3::text = 'Entregado' AND p.estado = 'Finalizado'))
+            GROUP BY p.id_pedido, u1.nombre_completo, u2.nombre_completo
+            ORDER BY p.id_pedido DESC
+            LIMIT 5000
+        `, [rango.desde, rango.hasta, estado]);
+        res.status(200).json(result.rows);
+    } catch (error) {
+        console.error('Error en GET /api/admin/exportar/pedidos:', error.message);
+        res.status(500).json({ error: 'No se pudo generar el reporte de pedidos.' });
+    }
+});
+
+app.get('/api/admin/exportar/runners', async (req, res) => {
+    const rango = leerRango(req);
+    if (!rango) return res.status(400).json({ error: 'Rango de fechas inválido.' });
+    try {
+        const result = await pool.query(`
+            SELECT
+                u.codigo_alumno AS codigo,
+                u.nombre_completo,
+                u.carrera,
+                COUNT(p.id_pedido)::int AS pedidos_tomados,
+                COUNT(*) FILTER (WHERE ${ENTREGADO})::int AS entregados,
+                COUNT(*) FILTER (WHERE p.estado = 'Cancelado')::int AS cancelados,
+                COALESCE(SUM(p.tarifa_entrega) FILTER (WHERE ${ENTREGADO}), 0) AS ganancia,
+                ROUND(AVG(p.calificacion), 2) AS calificacion_promedio
+            FROM usuarios u
+            JOIN pedidos p ON p.id_runner = u.id_usuario
+            WHERE ${FECHA_LIMA}::date BETWEEN $1::date AND $2::date
+            GROUP BY u.id_usuario, u.codigo_alumno, u.nombre_completo, u.carrera
+            ORDER BY ganancia DESC
+        `, [rango.desde, rango.hasta]);
+        res.status(200).json(result.rows);
+    } catch (error) {
+        console.error('Error en GET /api/admin/exportar/runners:', error.message);
+        res.status(500).json({ error: 'No se pudo generar el reporte de runners.' });
+    }
+});
+
+app.get('/api/admin/exportar/resumen', async (req, res) => {
+    const rango = leerRango(req);
+    if (!rango) return res.status(400).json({ error: 'Rango de fechas inválido.' });
+    const params = [rango.desde, rango.hasta];
+    const filtro = `WHERE ${FECHA_LIMA}::date BETWEEN $1::date AND $2::date`;
+    try {
+        const [tot, ventas, prods, tiendas, hora] = await Promise.all([
+            pool.query(`
+                SELECT COUNT(*)::int AS total,
+                    COUNT(*) FILTER (WHERE ${ENTREGADO})::int AS entregados,
+                    COUNT(*) FILTER (WHERE p.estado = 'Cancelado')::int AS cancelados,
+                    COUNT(*) FILTER (WHERE p.estado IN ('Pendiente','En Camino'))::int AS en_curso,
+                    COALESCE(SUM(p.tarifa_entrega) FILTER (WHERE ${ENTREGADO}), 0) AS tarifas
+                FROM pedidos p ${filtro}`, params),
+            pool.query(`
+                SELECT COALESCE(SUM(dp.subtotal), 0) AS ventas
+                FROM detalle_pedido dp JOIN pedidos p ON dp.id_pedido = p.id_pedido
+                ${filtro} AND ${ENTREGADO}`, params),
+            pool.query(`
+                SELECT pr.nombre, SUM(dp.cantidad)::int AS unidades
+                FROM detalle_pedido dp
+                JOIN pedidos p ON dp.id_pedido = p.id_pedido
+                JOIN productos pr ON dp.id_producto = pr.id_producto
+                ${filtro} AND p.estado <> 'Cancelado'
+                GROUP BY pr.nombre ORDER BY unidades DESC LIMIT 5`, params),
+            pool.query(`
+                SELECT t.nombre, COUNT(DISTINCT p.id_pedido)::int AS pedidos,
+                       COALESCE(SUM(dp.subtotal), 0) AS ventas
+                FROM detalle_pedido dp
+                JOIN pedidos p ON dp.id_pedido = p.id_pedido
+                JOIN productos pr ON dp.id_producto = pr.id_producto
+                JOIN tiendas t ON pr.id_tienda = t.id_tienda
+                ${filtro} AND p.estado <> 'Cancelado'
+                GROUP BY t.nombre ORDER BY pedidos DESC LIMIT 5`, params),
+            pool.query(`
+                SELECT EXTRACT(HOUR FROM ${FECHA_LIMA})::int AS hora, COUNT(*)::int AS pedidos
+                FROM pedidos p ${filtro}
+                GROUP BY 1 ORDER BY pedidos DESC, hora ASC LIMIT 1`, params)
+        ]);
+
+        res.status(200).json({
+            ...tot.rows[0],
+            ventas: ventas.rows[0].ventas,
+            topProductos: prods.rows,
+            topTiendas: tiendas.rows,
+            horaPico: hora.rows[0] || null
+        });
+    } catch (error) {
+        console.error('Error en GET /api/admin/exportar/resumen:', error.message);
+        res.status(500).json({ error: 'No se pudo generar el resumen.' });
+    }
+});
+
+// ==========================================
 // MÓDULO ADMIN: TIENDAS Y CATÁLOGO
 // ==========================================
 app.get('/api/admin/tiendas', async (req, res) => {
