@@ -941,6 +941,39 @@ app.patch('/api/admin/tiendas/:id/logo', async (req, res) => {
     }
 });
 
+app.patch('/api/admin/tiendas/:id/nombre', async (req, res) => {
+    try {
+        const { id } = req.params;
+        const nombre = String(req.body.nombre ?? '').trim();
+
+        if (!nombre) {
+            return res.status(400).json({ error: 'El nombre no puede estar vacío.' });
+        }
+        if (nombre.length > 255) {
+            return res.status(400).json({ error: 'El nombre es demasiado largo (máximo 255 caracteres).' });
+        }
+
+        // Evita dos tiendas con el mismo nombre (la app agrupa los productos por nombre de tienda)
+        const repetida = await pool.query(
+            'SELECT 1 FROM tiendas WHERE LOWER(nombre) = LOWER($1) AND id_tienda <> $2',
+            [nombre, id]
+        );
+        if (repetida.rows.length > 0) {
+            return res.status(409).json({ error: 'Ya existe una tienda con ese nombre.' });
+        }
+
+        const result = await pool.query('UPDATE tiendas SET nombre = $1 WHERE id_tienda = $2', [nombre, id]);
+        if (result.rowCount === 0) {
+            return res.status(404).json({ error: 'Tienda no encontrada.' });
+        }
+
+        res.status(200).json({ success: true, message: 'Nombre de la tienda actualizado.' });
+    } catch (error) {
+        console.error('Error en PATCH /api/admin/tiendas/:id/nombre:', error.message);
+        res.status(500).json({ error: 'Error al actualizar el nombre.' });
+    }
+});
+
 // ==========================================
 // ACTUALIZAR PERFIL DE USUARIO
 // ==========================================

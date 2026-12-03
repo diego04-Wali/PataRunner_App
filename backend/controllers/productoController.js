@@ -103,3 +103,27 @@ export const actualizarImagenProducto = async (req, res) => {
         res.status(500).json({ error: 'Error al actualizar la imagen.' });
     }
 };
+
+export const actualizarNombreProducto = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const nombre = String(req.body.nombre ?? '').trim();
+
+        if (!nombre) {
+            return res.status(400).json({ error: 'El nombre no puede estar vacío.' });
+        }
+        if (nombre.length > 255) {
+            return res.status(400).json({ error: 'El nombre es demasiado largo (máximo 255 caracteres).' });
+        }
+
+        const result = await pool.query('UPDATE productos SET nombre = $1 WHERE id_producto = $2', [nombre, id]);
+        if (result.rowCount === 0) {
+            return res.status(404).json({ error: 'Producto no encontrado.' });
+        }
+
+        res.status(200).json({ success: true, message: 'Nombre del producto actualizado.' });
+    } catch (error) {
+        console.error('Error al actualizar nombre del producto:', error.message);
+        res.status(500).json({ error: 'Error al actualizar el nombre.' });
+    }
+};
