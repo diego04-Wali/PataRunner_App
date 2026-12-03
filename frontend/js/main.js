@@ -3135,7 +3135,8 @@ window.renderizarTienda = renderizarTienda;
 // ================= CONEXIÓN CON EL CARRITO =================
 window.agregarAlCarrito = function(id_producto, nombre, precio) {
 
-    const prod = (window.productosGlobales || []).find(p => String(p.id_producto) === String(id_producto));
+    const prod = (window.productosGlobales || []).find(p => String(p.id_producto) === String(id_producto))
+          || (window.destacadosUTP || []).find(p => String(p.id_producto) === String(id_producto));
     const esExterno = prod?.tipo_tienda === 'externo';
     const idTienda = prod?.id_tienda ?? null;
 
@@ -6842,7 +6843,7 @@ window.addEventListener('DOMContentLoaded', async () => {
 // CARRUSEL AUTOMÁTICO DE DESTACADOS (INICIO)
 // ==========================================
 let indiceCarrusel = 0;
-const totalSlidesCarrusel = 4;
+let totalSlidesCarrusel = 4;
 
 window.moverCarruselDestacados = function(direccion) {
     const track = document.getElementById('carrusel-track');
@@ -6861,6 +6862,82 @@ window.moverCarruselDestacados = function(direccion) {
         }
     });
 };
+
+// ===== DESTACADOS UTP: productos top reales desde la BD =====
+window.destacadosUTP = [];
+
+function textoSeguroDestacado(t) {
+    return String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function imagenDestacadoHTML(p) {
+    const c = String(p.categoria || '').toLowerCase();
+    const emoji = c.includes('almuerzo') ? '🍱' : c.includes('til') ? '📁' : '🥤';
+    const img = (p.imagen || '').trim();
+    if (img && img !== 'placeholder.jpg') {
+        return `<img src="${textoSeguroDestacado(img)}" alt="${textoSeguroDestacado(p.nombre)}"
+            class="w-full h-full object-cover" onerror="this.parentElement.textContent='${emoji}'">`;
+    }
+    return emoji;
+}
+
+window.agregarDestacadoUTP = function (id) {
+    const p = (window.destacadosUTP || []).find(x => Number(x.id_producto) === Number(id));
+    if (!p) return;
+    agregarAlCarrito(p.id_producto, p.nombre, p.precio);
+    Swal.fire({ toast: true, position: 'top', icon: 'success', title: 'Añadido al carrito', showConfirmButton: false, timer: 1200 });
+};
+
+window.cargarDestacadosUTP = async function () {
+    const track = document.getElementById('carrusel-track');
+    if (!track) return;
+    try {
+        const res = await fetch('/api/productos/top');
+        if (!res.ok) return;                       // si falla, quedan los slides fijos
+        const top = await res.json();
+        if (!Array.isArray(top) || top.length === 0) return;
+
+        window.destacadosUTP = top;
+
+        track.innerHTML = top.map(p => `
+            <div class="w-full shrink-0 p-3.5 flex items-center justify-between gap-3 bg-gradient-to-r from-slate-50 via-white to-blue-50/60">
+              <div class="flex-1 min-w-0">
+                <span class="inline-flex items-center gap-1 bg-slate-900 text-white text-[9.5px] font-bold px-2 py-0.5 rounded-md mb-1.5">
+                  📍 ${textoSeguroDestacado(p.tienda)}${p.ubicacion ? ' • ' + textoSeguroDestacado(p.ubicacion) : ''}
+                </span>
+                <h3 class="text-[14px] font-extrabold text-slate-900 truncate">${textoSeguroDestacado(p.nombre)}</h3>
+                <p class="text-[11px] text-slate-500 truncate mb-2.5">${textoSeguroDestacado(p.descripcion || '')}</p>
+                <div class="flex items-center gap-2">
+                  <span class="font-mono-stat text-[13px] font-extrabold text-blue-700">S/ ${Number(p.precio).toFixed(2)}</span>
+                  <button onclick="agregarDestacadoUTP(${Number(p.id_producto)})"
+                    class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-[11px] font-bold flex items-center gap-1 transition-all shadow-xs">
+                    <i data-lucide="plus" class="w-3.5 h-3.5"></i> Añadir
+                  </button>
+                </div>
+              </div>
+              <div class="w-20 h-20 rounded-2xl bg-blue-100/70 border border-blue-200/60 flex items-center justify-center text-4xl shrink-0 overflow-hidden">
+                ${imagenDestacadoHTML(p)}
+              </div>
+            </div>`).join('');
+
+        const dots = document.querySelector('.carrusel-dot')?.parentElement;
+        if (dots) {
+            dots.innerHTML = top.map((_, i) =>
+                `<span class="carrusel-dot ${i === 0 ? 'w-4 bg-blue-600' : 'w-1.5 bg-slate-300'} h-1.5 rounded-full transition-all"></span>`
+            ).join('');
+        }
+
+        totalSlidesCarrusel = top.length;
+        indiceCarrusel = 0;
+        track.style.transform = 'translateX(0)';
+        if (window.lucide) lucide.createIcons();
+    } catch (e) {
+        console.error('No se pudieron cargar los destacados:', e);
+    }
+};
+
+window.addEventListener('DOMContentLoaded', () => window.cargarDestacadosUTP());
 
 // ===== SWIPE TÁCTIL DEL CARRUSEL =====
 (function () {

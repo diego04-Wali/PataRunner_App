@@ -1,4 +1,4 @@
-import { obtenerProductosDB, crearProductoDB, actualizarStockDB, eliminarProductoDB } from '../models/productoModel.js';
+import { obtenerProductosDB, crearProductoDB, actualizarStockDB, eliminarProductoDB, obtenerProductosTopDB } from '../models/productoModel.js';
 import { validarImagenConGemini } from '../utils/validarImagenGemini.js';
 import pool from '../db.js';
 
@@ -149,5 +149,14 @@ export const actualizarSubcategoriaProducto = async (req, res) => {
     } catch (error) {
         console.error('Error al actualizar sección del producto:', error.message);
         res.status(500).json({ error: 'Error al actualizar la sección.' });
+    }
+};
+
+export const obtenerProductosTop = async (req, res) => {
+    try {
+        res.status(200).json(await obtenerProductosTopDB(6));
+    } catch (error) {
+        console.error("Error en GET /api/productos/top:", error.message);
+        res.status(500).json({ error: 'Error al consultar productos top.' });
     }
 };

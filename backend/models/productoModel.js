@@ -31,3 +31,40 @@ export const actualizarStockDB = async (id_producto, stock) => {
 export const eliminarProductoDB = async (id_producto) => {
     await pool.query('DELETE FROM productos WHERE id_producto = $1', [id_producto]);
 };
+
+export const obtenerProductosTopDB = async (limite = 6) => {
+    const top = await pool.query(`
+        SELECT pr.id_producto, pr.nombre, pr.descripcion, pr.precio, pr.imagen, pr.stock,
+               t.id_tienda, t.nombre AS tienda, t.ubicacion, pr.categoria, t.tipo AS tipo_tienda,
+               SUM(d.cantidad)::int AS vendidos
+        FROM detalle_pedido d
+        JOIN pedidos p   ON p.id_pedido = d.id_pedido
+        JOIN productos pr ON pr.id_producto = d.id_producto
+        JOIN tiendas t   ON t.id_tienda = pr.id_tienda
+        WHERE p.estado IN ('Entregado', 'Finalizado')
+          AND p.fecha_pedido >= CURRENT_DATE - INTERVAL '30 days'
+          AND pr.disponible = true
+          AND pr.stock > 0
+          AND t.tipo = 'campus'
+        GROUP BY pr.id_producto, t.id_tienda
+        ORDER BY vendidos DESC
+        LIMIT $1
+    `, [limite]);
+
+    // Si hay pocas ventas aún, se completa con los marcados como destacado
+    if (top.rows.length >= limite) return top.rows;
+
+    const ids = top.rows.map(r => r.id_producto);
+    const relleno = await pool.query(`
+        SELECT pr.id_producto, pr.nombre, pr.descripcion, pr.precio, pr.imagen, pr.stock,
+               t.id_tienda, t.nombre AS tienda, t.ubicacion, 0 AS vendidos
+        FROM productos pr
+        JOIN tiendas t ON t.id_tienda = pr.id_tienda
+        WHERE pr.disponible = true AND pr.stock > 0
+          AND NOT (pr.id_producto = ANY($1::int[]))
+        ORDER BY pr.destacado DESC, pr.id_producto DESC
+        LIMIT $2
+    `, [ids, limite - top.rows.length]);
+
+    return [...top.rows, ...relleno.rows];
+};
