@@ -48,9 +48,60 @@ export const obtenerKpisAdminDB = async () => {
         FROM usuarios
     `);
 
+        const tiendaLider = await pool.query(`
+        SELECT t.nombre
+        FROM pedidos p
+        JOIN detalle_pedido d ON d.id_pedido = p.id_pedido
+        JOIN productos pr ON pr.id_producto = d.id_producto
+        JOIN tiendas t ON t.id_tienda = pr.id_tienda
+        WHERE p.estado <> 'Cancelado'
+        GROUP BY t.nombre
+        ORDER BY COUNT(DISTINCT p.id_pedido) DESC
+        LIMIT 1
+    `);
+
     return {
         pedidos: pedidosHoy.rows[0],
         usuarios: usuariosTotales.rows[0],
-        topTienda: 'Frago Gourmet'
+        topTienda: tiendaLider.rows[0]?.nombre || 'Sin pedidos aún'
+    };
+};
+
+export const obtenerGraficosAdminDB = async () => {
+    const [pedidos, propinas, tiendas] = await Promise.all([
+        pool.query(`
+            SELECT to_char(DATE(fecha_pedido), 'YYYY-MM-DD') AS fecha, COUNT(*)::int AS total
+            FROM pedidos
+            WHERE fecha_pedido >= CURRENT_DATE - INTERVAL '6 days'
+            GROUP BY 1
+            ORDER BY 1
+        `),
+        pool.query(`
+            SELECT to_char(DATE(fecha_pedido), 'YYYY-MM-DD') AS fecha,
+                   COALESCE(SUM(tarifa_entrega), 0)::float AS total
+            FROM pedidos
+            WHERE estado IN ('Entregado', 'Finalizado')
+              AND fecha_pedido >= CURRENT_DATE - INTERVAL '6 days'
+            GROUP BY 1
+            ORDER BY 1
+        `),
+        pool.query(`
+            SELECT t.nombre, COUNT(DISTINCT p.id_pedido)::int AS total
+            FROM pedidos p
+            JOIN detalle_pedido d ON d.id_pedido = p.id_pedido
+            JOIN productos pr ON pr.id_producto = d.id_producto
+            JOIN tiendas t ON t.id_tienda = pr.id_tienda
+            WHERE p.fecha_pedido >= CURRENT_DATE - INTERVAL '6 days'
+              AND p.estado <> 'Cancelado'
+            GROUP BY t.nombre
+            ORDER BY total DESC
+            LIMIT 5
+        `)
+    ]);
+
+    return {
+        pedidos_7dias: pedidos.rows,
+        propinas_7dias: propinas.rows,
+        top_tiendas: tiendas.rows
     };
 };

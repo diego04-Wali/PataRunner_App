@@ -2,7 +2,8 @@ import {
     obtenerUsuariosAdminDB, 
     cambiarBloqueoUsuarioDB, 
     cambiarRolRunnerDB, 
-    obtenerKpisAdminDB 
+    obtenerKpisAdminDB,
+    obtenerGraficosAdminDB
 } from '../models/adminModel.js';
 
 export const obtenerUsuariosAdmin = async (req, res) => {
@@ -54,5 +55,15 @@ export const obtenerKpisAdmin = async (req, res) => {
     } catch (error) {
         console.error("Error en GET /api/admin/kpis:", error.message);
         res.status(500).json({ error: 'Error al consultar métricas.' });
+    }
+};
+
+export const obtenerGraficosAdmin = async (req, res) => {
+    try {
+        const graficos = await obtenerGraficosAdminDB();
+        res.status(200).json(graficos);
+    } catch (error) {
+        console.error("Error en GET /api/admin/kpis/graficos:", error.message);
+        res.status(500).json({ error: 'Error al consultar los gráficos.' });
     }
 };
