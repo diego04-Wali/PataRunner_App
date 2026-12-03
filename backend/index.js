@@ -974,6 +974,33 @@ app.patch('/api/admin/tiendas/:id/nombre', async (req, res) => {
     }
 });
 
+app.delete('/api/admin/tiendas/:id', async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        // No se borra una tienda que todavía tiene productos
+        const productos = await pool.query('SELECT COUNT(*)::int AS total FROM productos WHERE id_tienda = $1', [id]);
+        const total = productos.rows[0].total;
+        if (total > 0) {
+            return res.status(409).json({ error: `Esta tienda aún tiene ${total} producto(s). Elimínalos primero.` });
+        }
+
+        const result = await pool.query('DELETE FROM tiendas WHERE id_tienda = $1', [id]);
+        if (result.rowCount === 0) {
+            return res.status(404).json({ error: 'Tienda no encontrada.' });
+        }
+
+        res.status(200).json({ success: true, message: 'Tienda eliminada correctamente.' });
+    } catch (error) {
+        // 23503 = la base de datos impide borrar porque hay datos que dependen de esta tienda
+        if (error.code === '23503') {
+            return res.status(409).json({ error: 'No se puede eliminar: la tienda tiene datos asociados en el sistema.' });
+        }
+        console.error('Error en DELETE /api/admin/tiendas/:id:', error.message);
+        res.status(500).json({ error: 'Error al eliminar la tienda.' });
+    }
+});
+
 // ==========================================
 // ACTUALIZAR PERFIL DE USUARIO
 // ==========================================
