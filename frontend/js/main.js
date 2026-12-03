@@ -6905,9 +6905,10 @@ window.cargarDestacadosUTP = async function () {
         window.destacadosUTP = top;
 
         track.innerHTML = top.map((p, idx) => `
-  <div class="w-full shrink-0 px-4 pt-4 pb-8 flex items-center justify-between gap-3.5 bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-600 text-white relative overflow-hidden">
-    <div class="absolute -right-8 -top-8 w-32 h-32 rounded-full bg-white/15 blur-2xl pointer-events-none"></div>
-    <div class="absolute -left-6 -bottom-10 w-28 h-28 rounded-full bg-fuchsia-300/20 blur-2xl pointer-events-none"></div>
+    <div class="w-full shrink-0 px-4 pt-4 pb-8 flex items-center justify-between gap-3.5 bg-gradient-to-br from-blue-600 via-blue-500 to-cyan-500 text-white relative overflow-hidden">
+  <div class="absolute -right-8 -top-8 w-32 h-32 rounded-full bg-white/20 blur-2xl pointer-events-none destacado-blob-a"></div>
+  <div class="absolute -left-6 -bottom-10 w-32 h-32 rounded-full bg-cyan-200/30 blur-2xl pointer-events-none destacado-blob-b"></div>
+  <div class="absolute inset-y-0 left-0 w-1/4 bg-gradient-to-r from-transparent via-white/15 to-transparent pointer-events-none destacado-brillo"></div>
 
     <div class="flex-1 min-w-0 z-10">
       <div class="flex items-center gap-1.5 mb-2 min-w-0">
@@ -6925,7 +6926,7 @@ window.cargarDestacadosUTP = async function () {
       <div class="flex items-center gap-3">
         <span class="font-mono-stat text-[16px] font-extrabold text-white tracking-tight">S/ ${Number(p.precio).toFixed(2)}</span>
         <button onclick="agregarDestacadoUTP(${Number(p.id_producto)})"
-          class="px-4 py-2 rounded-full bg-white text-indigo-700 hover:bg-indigo-50 active:scale-95 text-[11px] font-extrabold flex items-center gap-1 transition-all shadow-lg shadow-indigo-900/30">
+          class="px-4 py-2 rounded-full bg-white text-blue-700 hover:bg-blue-50 active:scale-95 text-[11px] font-extrabold flex items-center gap-1 transition-all shadow-lg shadow-blue-900/30">
           <i data-lucide="plus" class="w-3.5 h-3.5"></i> Añadir
         </button>
       </div>

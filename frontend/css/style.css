@@ -493,3 +493,15 @@ body:has(#role-switcher-bar.bg-emerald-600) #tab-perfil .perfil-badge-runner { d
 .nav-btn-item.active .ti {
   transform: translateY(calc(-1 * var(--bubble-lift)));
 }
+
+@keyframes flotar-a { 0%,100% { transform: translate(0,0) scale(1); }   50% { transform: translate(-14px,10px) scale(1.15); } }
+@keyframes flotar-b { 0%,100% { transform: translate(0,0) scale(1); }   50% { transform: translate(16px,-8px) scale(1.2); } }
+@keyframes brillo   { 0% { transform: translateX(-150%) skewX(-20deg); } 55%,100% { transform: translateX(450%) skewX(-20deg); } }
+
+.destacado-blob-a { animation: flotar-a 7s ease-in-out infinite; }
+.destacado-blob-b { animation: flotar-b 9s ease-in-out infinite; }
+.destacado-brillo { animation: brillo 7s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .destacado-blob-a, .destacado-blob-b, .destacado-brillo { animation: none; }
+}
