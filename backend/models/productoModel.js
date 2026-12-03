@@ -4,7 +4,7 @@ export const obtenerProductosDB = async () => {
        const query = `
         SELECT p.*, t.nombre AS nombre_tienda, t.ubicacion AS ubicacion_tienda,
                t.tipo AS tipo_tienda, t.direccion AS direccion_tienda,
-               t.lat AS lat_tienda, t.lng AS lng_tienda, t.horario AS horario_tienda
+               t.lat AS lat_tienda, t.lng AS lng_tienda, t.horario AS horario_tienda, t.logo AS logo_tienda
         FROM productos p
         LEFT JOIN tiendas t ON p.id_tienda = t.id_tienda
         WHERE p.disponible = true 

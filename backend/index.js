@@ -13,6 +13,7 @@ import pedidoRoutes from './routes/pedidoRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
 import { autenticar, soloRol, soloPropio } from './middleware/autenticar.js';
 import { validarNombreCompleto } from './utils/validarNombre.js';
+import { validarImagenConGemini } from './utils/validarImagenGemini.js';
 
 if (!process.env.JWT_SECRET) {
     console.error('Falta la variable JWT_SECRET. El servidor no arranca sin ella.');
@@ -409,7 +410,7 @@ app.put('/api/pedidos/:id', async (req, res) => {
 // --- RUTA: Directorio de Tiendas ---
 app.get('/api/tiendas', async (req, res) => {
     try {
-        const directorioTiendas = await pool.query('SELECT nombre, ubicacion FROM tiendas ORDER BY nombre ASC');
+        const directorioTiendas = await pool.query('SELECT nombre, ubicacion, logo FROM tiendas ORDER BY nombre ASC');
         res.status(200).json(directorioTiendas.rows);
     } catch (error) {
         console.error("Error al obtener las tiendas:", error.message);
@@ -889,8 +890,22 @@ app.get('/api/admin/tiendas', async (req, res) => {
 
 app.post('/api/admin/tiendas', async (req, res) => {
     try {
-        const { nombre, ubicacion } = req.body;
-        await pool.query('INSERT INTO tiendas (nombre, ubicacion) VALUES ($1, $2)', [nombre, ubicacion]);
+        const { nombre, ubicacion, logo } = req.body;
+
+        if (!nombre || !ubicacion) {
+            return res.status(400).json({ error: 'Nombre y ubicación son obligatorios.' });
+        }
+        if (!logo) {
+            return res.status(400).json({ error: 'El logo de la tienda es obligatorio.' });
+        }
+
+        // 🛡️ VALIDACIÓN DE LOGO CON IA (Gemini)
+        const validacion = await validarImagenConGemini(logo, { tipo: 'logo', tienda: nombre });
+        if (!validacion.esValida) {
+            return res.status(validacion.tecnico ? 503 : 400).json({ error: validacion.motivo });
+        }
+
+        await pool.query('INSERT INTO tiendas (nombre, ubicacion, logo) VALUES ($1, $2, $3)', [nombre, ubicacion, logo]);
         res.status(201).json({ success: true, message: 'Tienda registrada con éxito.' });
     } catch (error) {
         console.error("Error en POST /api/admin/tiendas:", error.message);

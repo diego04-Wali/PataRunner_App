@@ -2972,17 +2972,21 @@ if (catActiva && catActiva !== 'todos') {
         if (contenedorTabs) {
             let tabsHTML = '';
             tiendasUnicas.forEach((tienda, index) => {
-                const isActive = index === 0;
-                const emojiIcon = storeEmojiMap[tienda] || '🏪';
-                tabsHTML += `
-                    <button onclick="renderizarTienda('${tienda}')" class="store-tab-btn flex flex-col items-center gap-1 shrink-0" data-store="${tienda}">
-                        <div class="w-12 h-12 rounded-full flex items-center justify-center text-[22px] bg-white border-2 ${isActive ? 'border-blue-600' : 'border-slate-200 opacity-60'} shadow-sm transition-all">
-                            ${emojiIcon}
-                        </div>
-                        <span class="text-[10px] font-semibold ${isActive ? 'text-blue-600 font-bold' : 'text-slate-400'}">${tienda}</span>
-                    </button>
-                `;
-            });
+    const isActive = index === 0;
+    const prodTienda = productosFiltrados.find(p => p.nombre_tienda === tienda);
+    const logoTienda = prodTienda && prodTienda.logo_tienda;
+    const iconoTienda = logoTienda
+        ? `<img src="${logoTienda}" alt="${tienda}" class="w-full h-full object-contain p-1">`
+        : `<span class="text-sm font-bold text-slate-400">${String(tienda || '?').charAt(0).toUpperCase()}</span>`;
+    tabsHTML += `
+        <button onclick="renderizarTienda('${tienda}')" class="store-tab-btn flex flex-col items-center gap-1 shrink-0" data-store="${tienda}">
+            <div class="w-12 h-12 rounded-full flex items-center justify-center overflow-hidden bg-white border-2 ${isActive ? 'border-blue-600' : 'border-slate-200 opacity-60'} shadow-sm transition-all">
+                ${iconoTienda}
+            </div>
+            <span class="text-[10px] font-semibold ${isActive ? 'text-blue-600 font-bold' : 'text-slate-400'}">${tienda}</span>
+        </button>
+    `;
+});
             contenedorTabs.innerHTML = tabsHTML;
         }
 
@@ -3049,7 +3053,7 @@ function renderizarTienda(nombreTienda) {
         const iconDiv = btn.querySelector('div');
         const spanText = btn.querySelector('span');
 
-        if (iconDiv) iconDiv.className = `w-12 h-12 rounded-full flex items-center justify-center text-[22px] bg-white border-2 ${isSelected ? 'border-blue-600' : 'border-slate-200 opacity-60'} shadow-sm transition-all`;
+        if (iconDiv) iconDiv.className = `w-12 h-12 rounded-full flex items-center justify-center overflow-hidden bg-white border-2 ${isSelected ? 'border-blue-600' : 'border-slate-200 opacity-60'} shadow-sm transition-all`;
         if (spanText) spanText.className = `text-[10px] font-semibold ${isSelected ? 'text-blue-600 font-bold' : 'text-slate-400'}`;
     });
 
@@ -3095,9 +3099,9 @@ function renderizarTienda(nombreTienda) {
         listaProductos.forEach(producto => {
             const precioFormateado = Number(producto.precio).toFixed(2);
 
-            const fotoProductoHTML = (producto.imagen && producto.imagen.trim() !== '') 
-                ? `<img src="${producto.imagen}" alt="${producto.nombre}" class="w-12 h-12 object-cover rounded-xl shrink-0" onerror="this.onerror=null; this.src='https://i.postimg.cc/YqKYgmdc/images.jpg';">`
-                : `<div class="w-12 h-12 bg-amber-50 rounded-xl flex items-center justify-center text-2xl shrink-0">${producto.tipo_tienda === 'externo' ? (obtenerEmojiExterno(producto.nombre) || storeEmojiMap[nombreTienda] || '🛍️') : obtenerEmoji(producto.nombre)}</div>`;
+            const fotoProductoHTML = (producto.imagen && producto.imagen.trim() !== '' && producto.imagen !== 'placeholder.jpg')
+    ? `<img src="${producto.imagen}" alt="${producto.nombre}" class="w-12 h-12 object-cover rounded-xl shrink-0" onerror="this.onerror=null; this.src='https://i.postimg.cc/YqKYgmdc/images.jpg';">`
+    : `<div class="w-12 h-12 bg-slate-100 rounded-xl flex items-center justify-center shrink-0"><i data-lucide="image" class="w-5 h-5 text-slate-300"></i></div>`;
 
             const nombreEscapado = producto.nombre.replace(/'/g, "\\'");
 const badgePocasUnidades = (producto.stock !== undefined && producto.stock !== null && producto.stock <= 5 && producto.stock > 0)
